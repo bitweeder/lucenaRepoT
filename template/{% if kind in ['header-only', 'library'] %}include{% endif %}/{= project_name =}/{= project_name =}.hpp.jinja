@@ -1,0 +1,26 @@
+/*------------------------------------------------------------------------------
+
+  {= project_name =}
+  “{= project_name =}.hpp”
+  Copyright © {= copyright_year =} {= copyright_holder =}
+
+------------------------------------------------------------------------------*/
+
+#pragma once
+
+#include <{= project_name =}/{= prefix =}Version.hpp>
+
+namespace {= prefix =} {
+
+{% if kind == 'header-only' %}
+//!	A placeholder for the library's API.
+inline constexpr int
+answer() noexcept {
+  return 42;
+}
+{% else %}
+//!	A placeholder for the library's API.
+int answer() noexcept;
+{% endif %}
+
+}  // namespace {= prefix =}

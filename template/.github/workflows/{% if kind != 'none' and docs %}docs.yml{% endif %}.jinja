@@ -1,0 +1,50 @@
+---
+# {= project_name =}
+# “docs.yml”
+#
+# Rebuilds the Doxygen docs and publishes them to GitHub Pages whenever a push
+# to `{= main_branch =}` changes what they're built from. The repository's
+# Pages source must be "GitHub Actions" (`tools/settings/apply.sh` sets it).
+# Run it by hand to rebuild anyway.
+
+name: Docs
+
+on:
+  push:
+    branches:
+      - {= main_branch =}
+    paths:
+{% if kind == 'app' %}
+      - "src/**"
+{% else %}
+      - "include/**"
+{% endif %}
+      - "docs/**"
+      - "README.md"
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# Only one deployment at a time; don't cancel one that's already running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/doxygen-pages.yml@{= workflows_ref =}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      configure-args: |
+        -DBUILD_TESTING=OFF
+        -D{= macro_prefix =}_BUILD_DOCS=ON
+      build-target: {= project_name =}Docs
+      html-dir: build/docs/html
+
+...

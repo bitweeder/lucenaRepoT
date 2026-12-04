@@ -1,0 +1,47 @@
+#[[#############################################################################
+
+    {= project_name =}
+    “tests/CMakeLists.txt”
+    Copyright © {= copyright_year =} {= copyright_holder =}
+
+#]]
+
+include (LucenaGoogleTest)
+lucena_fetch_googletest ()
+
+add_executable ({= prefix =}Test {= prefix =}Test.cpp)
+
+target_link_libraries (
+	{= prefix =}Test
+	PRIVATE
+{% if kind == 'app' %}
+		{= project_name =}Core
+{% else %}
+		{= project_name =}::{= project_name =}
+{% endif %}
+		GTest::gtest_main
+)
+
+#	Sources are UTF-8; without this, MSVC reads them in the system code page.
+target_compile_options ({= prefix =}Test PRIVATE $<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:/utf-8>)
+
+gtest_discover_tests ({= prefix =}Test)
+{% if kind != 'app' %}
+
+#	Installs the build tree, checks that nothing but the package's own files
+#	were installed, and builds `install/` against it with `find_package`.
+include (LucenaInstallTest)
+
+lucena_add_install_test (
+	NAME {= prefix =}Install.FindPackage
+	CONSUMER_DIR install
+	CONSUMER {= prefix =}InstallConsumer
+{% if kind == 'library' %}
+	ALLOWED_DIRS
+		"${CMAKE_INSTALL_INCLUDEDIR}/${PROJECT_NAME}"
+		"${LUCENA_PACKAGE_DIR}"
+		"${CMAKE_INSTALL_DOCDIR}"
+		"${CMAKE_INSTALL_LIBDIR}"
+{% endif %}
+)
+{% endif %}

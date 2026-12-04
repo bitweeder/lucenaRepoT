@@ -1,0 +1,106 @@
+---
+# {= project_name =}
+# “main.yml”
+#
+# Continuous integration for `{= main_branch =}` and release tags.
+{% if kind != 'none' %}
+# Runs the build-and-test matrix (lucenaWorkflows' `cmake-matrix.yml`)
+{% if kind == 'header-only' %}
+# and makes the one distributable package, which is the same for every
+# platform,
+{% else %}
+# and makes a package for each platform,
+{% endif %}
+# checking it with the `tests/install` consumer where there is one. A `v*`
+# tag also creates a draft release holding the packages, which the
+# maintainer reviews and publishes.
+{% else %}
+# This project has no build; on a `v*` tag it creates a draft release, which
+# the maintainer reviews and publishes.
+{% endif %}
+#
+# A push that changes only documentation (`.github/docs-only.txt`) skips the
+# matrix, and so does a merge that `version.yml` will bump: the bump commit's
+# run tests the same tree a minute later. `CI Result` is the one check to
+# require. Run the workflow by hand (`workflow_dispatch`) to force everything.
+
+name: Build Matrix
+
+on:
+  push:
+    branches:
+      - {= main_branch =}
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to `{= main_branch =}` cancels the run still going for an older
+# one. Tag runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/{= main_branch =}' }}
+
+jobs:
+  changes:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/changes.yml@{= workflows_ref =}
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      main-branch: {= main_branch =}
+{% if kind != 'none' %}
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    uses: bitweeder/lucenaWorkflows/.github/workflows/cmake-matrix.yml@{= workflows_ref =}
+    with:
+      entries: "{= platforms | join(',') =}"
+{% if kind == 'header-only' %}
+{% if 'linux' in platforms %}
+      package: linux64-gcc-libstdcpp
+{% elif 'macos' in platforms %}
+      package: macOS-AppleClang-libcpp
+{% elif 'msvc' in platforms %}
+      package: win64-msvc-microsoft
+{% else %}
+      package: win64-clangcl-microsoft
+{% endif %}
+{% else %}
+      package: all
+{% endif %}
+{% if kind != 'app' %}
+      consumer-dir: tests/install
+      consumer-executable: {= prefix =}InstallConsumer
+{% endif %}
+{% endif %}
+
+  # The check for the branch ruleset to require. It always reports: failed or
+  # cancelled jobs fail it, and skipped ones (docs-only changes) pass.
+  result:
+    name: CI Result
+    if: always()
+    needs: [changes{% if kind != 'none' %}, build{% endif %}]
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: bitweeder/lucenaWorkflows/actions/ci-result@{= workflows_ref =}
+      with:
+        needs: ${{ toJSON(needs) }}
+
+  # On a `v*` tag, a draft release{% if kind != 'none' %} holding the packages{% endif %}.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [{% if kind != 'none' %}build{% else %}changes{% endif %}]
+    uses: bitweeder/lucenaWorkflows/.github/workflows/draft-release.yml@{= workflows_ref =}
+    permissions:
+      contents: write
+{% if kind == 'none' %}
+    with:
+      require-packages: false
+{% endif %}
+
+...

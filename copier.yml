@@ -1,0 +1,185 @@
+# Lucena Repository Template
+# “copier.yml”
+# Copyright © 2026 Lucena
+# All Rights Reserved
+#
+# This file is distributed under the University of Illinois Open Source
+# License. See LICENSE.md for details.
+#
+# The Copier template for Lucena projects; see README.md. Variables use `{=`
+# and `=}` rather than Jinja's `{{`/`}}`, so GitHub's `${{ … }}` expressions
+# pass through untouched; comments use `{##` and `##}`, so shell's `${#…}`
+# does too. Blocks keep Jinja's `{% … %}`.
+
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+
+_envops:
+  variable_start_string: "{="
+  variable_end_string: "=}"
+  comment_start_string: "{##"
+  comment_end_string: "##}"
+  trim_blocks: true
+  lstrip_blocks: true
+  keep_trailing_newline: true
+
+# Starter files: written only when missing, so applying the template to an
+# existing repository, or updating from it, never replaces the project's own
+# code or documents. Everything else (the caller workflows, the bootstrap,
+# the settings script, `.gitattributes` and `.clang-format`) follows the
+# template on `copier update`.
+_skip_if_exists:
+  - README.md
+  - AGENTS.md
+  - LICENSE.md
+  - .gitignore
+  - CMakeLists.txt
+  - VERSION
+  - cmake/Version.cmake
+  - "cmake/*Version.hpp.in"
+  - .github/docs-only.txt
+  - "include/**"
+  - "src/**"
+  - "tests/**"
+  - "docs/**"
+
+_message_after_copy: |
+  {= project_name =} is set up. Next:
+    1. Review the changes (in an existing repository, `git diff`), and commit
+       them.
+  {% if kind != 'none' %}
+    2. Configure once (`cmake -S . -B build`), which fetches lucenaWorkflows
+       {= workflows_ref =} and regenerates {= version_header =}; commit it if
+       it changed.
+  {% endif %}
+    3. On GitHub: install the release App on the repository, then run
+       `tools/settings/apply.sh --dry-run`, and without `--dry-run` once it
+       looks right. See its header for the secrets it can set.
+  Later template changes: `copier update`.
+
+project_name:
+  type: str
+  help: "The project's name, as in `find_package` and the repository (e.g. lucenaFoo)"
+  validator: >-
+    {% if not project_name or ' ' in project_name or '/' in project_name %}
+    Use a name without spaces or slashes
+    {% endif %}
+
+description:
+  type: str
+  help: "A one-line description"
+
+owner:
+  type: str
+  help: "The GitHub owner (user or organization)"
+  default: bitweeder
+
+prefix:
+  type: str
+  help: "A short lowercase prefix for file names (e.g. lfoo for lfooVersion.hpp)"
+  default: "{= project_name[:4] | lower =}"
+
+macro_prefix:
+  type: str
+  help: "The prefix for macros and CMake options (e.g. LFOO)"
+  default: "{= prefix | upper =}"
+
+kind:
+  type: str
+  help: "What the project builds"
+  choices:
+    Header-only C++ library: header-only
+    Compiled C++ library: library
+    C++ application: app
+    No C++ (versioning, releases and rulesets only): none
+  default: header-only
+
+cxx_standard:
+  type: int
+  help: "The C++ Standard the project targets"
+  default: 26
+  when: "{= kind != 'none' =}"
+
+platforms:
+  type: str
+  help: "The CI platforms"
+  multiselect: true
+  choices:
+    macOS (Xcode, libc++): macos
+    Ubuntu (GCC, libstdc++): linux
+    Windows (MSVC): msvc
+    Windows (clang-cl, MSVC STL): clang-cl
+  default: [macos, linux, msvc, clang-cl]
+  when: "{= kind != 'none' =}"
+  validator: "{% if not platforms %}Choose at least one platform{% endif %}"
+
+platform_macros:
+  type: bool
+  help: "Define <MACRO_PREFIX>_TARGET_OS_* and _PACKAGING_API for the target platform, as lucenaBAL does"
+  default: false
+  when: "{= kind in ['header-only', 'library'] =}"
+
+docs:
+  type: bool
+  help: "Build Doxygen docs and publish them to GitHub Pages"
+  default: "{= kind in ['header-only', 'library'] =}"
+  when: "{= kind != 'none' =}"
+
+develop_branches:
+  type: bool
+  help: "Run CI on branches named develop… or <name>/develop…"
+  default: true
+  when: "{= kind != 'none' =}"
+
+main_branch:
+  type: str
+  help: "The branch pull requests merge into"
+  default: main
+
+copyright_holder:
+  type: str
+  help: "The copyright holder"
+  default: Lucena
+
+copyright_year:
+  type: str
+  help: "The first year of copyright"
+  default: "2026"
+
+license:
+  type: str
+  help: "The license"
+  choices:
+    University of Illinois/NCSA: ncsa
+    MIT: mit
+    Proprietary (all rights reserved): proprietary
+  default: ncsa
+
+release_app_slug:
+  type: str
+  help: "The release GitHub App's slug (from its URL), for the settings script; empty to fill in later"
+  default: ""
+
+workflows_ref:
+  type: str
+  help: "The lucenaWorkflows version to use"
+  default: v1
+
+# Computed, not asked or recorded.
+
+version_file:
+  type: str
+  default: "{% if kind == 'none' %}VERSION{% else %}cmake/Version.cmake{% endif %}"
+  when: false
+
+version_header:
+  type: str
+  default: "{% if kind == 'app' %}src/{= prefix =}Version.hpp{% elif kind != 'none' %}include/{= project_name =}/{= prefix =}Version.hpp{% endif %}"
+  when: false
+
+msvc_latest:
+  type: bool
+  default: "{= kind != 'none' and cxx_standard > 23 =}"
+  when: false

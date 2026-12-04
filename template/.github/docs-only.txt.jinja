@@ -1,0 +1,32 @@
+# Files whose changes don't need the build-and-test matrix, and don't bump the
+# version when merged; see lucenaWorkflows' `actions/docs-only`. One shell
+# pattern per line, matched against the whole path, so `*` also matches `/`.
+# Anything not listed counts as code; keep the list conservative.
+{% if kind == 'none' %}
+#
+# This project has no build, so only repository metadata is listed: every
+# other merge bumps the version.
+{% endif %}
+
+{% if kind != 'none' %}
+*.md
+{% endif %}
+.gitignore
+*/.gitignore
+.github/ISSUE_TEMPLATE/*
+.github/dependabot.yml
+.github/workflows/version.yml
+.github/workflows/release.yml
+{% if kind != 'none' %}
+{% if docs %}
+.github/workflows/docs.yml
+{% endif %}
+
+# CI never runs `format-dry`.
+.clang-format
+{% endif %}
+{% if docs %}
+
+# Only built with -D{= macro_prefix =}_BUILD_DOCS=ON; `docs.yml` covers it.
+docs/*
+{% endif %}

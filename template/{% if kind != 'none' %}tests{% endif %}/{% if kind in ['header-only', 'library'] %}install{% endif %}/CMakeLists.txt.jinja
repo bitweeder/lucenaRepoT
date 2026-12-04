@@ -1,0 +1,20 @@
+#[[#############################################################################
+
+    {= project_name =}
+    “tests/install/CMakeLists.txt”
+    Copyright © {= copyright_year =} {= copyright_holder =}
+
+	A minimal client of the installed package, built by the
+	`{= prefix =}Install.FindPackage` test and by CI's package check against
+	the unpacked archive. It uses only what a real client would.
+
+#]]
+
+cmake_minimum_required (VERSION 3.30...4.3.2)
+
+project ({= prefix =}InstallConsumer LANGUAGES CXX)
+
+find_package ({= project_name =} CONFIG REQUIRED)
+
+add_executable ({= prefix =}InstallConsumer main.cpp)
+target_link_libraries ({= prefix =}InstallConsumer PRIVATE {= project_name =}::{= project_name =})

@@ -1,0 +1,161 @@
+#[[#############################################################################
+
+    {= project_name =}
+    “CMakeLists.txt”
+    Copyright © {= copyright_year =} {= copyright_holder =}
+
+	{= description =}
+
+	The build uses lucenaWorkflows' CMake modules, fetched by
+	`cmake/LucenaBootstrap.cmake`; each module's header documents it.
+
+#]]
+
+cmake_minimum_required (VERSION 3.30...4.3.2)
+
+#	The version; CI keeps it current (see `cmake/Version.cmake`).
+include ("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Version.cmake")
+
+if (PROJECT_VERSION_TWEAK)
+	set ({= macro_prefix =}_VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}.${PROJECT_VERSION_TWEAK})
+else()
+	set ({= macro_prefix =}_VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH})
+endif()
+
+project ("{= project_name =}"
+	VERSION ${{= macro_prefix =}_VERSION}
+	DESCRIPTION "{= description =}"
+	HOMEPAGE_URL "https://github.com/{= owner =}/{= project_name =}"
+	LANGUAGES CXX)
+
+include ("${CMAKE_CURRENT_SOURCE_DIR}/cmake/LucenaBootstrap.cmake")
+
+include (LucenaProject)
+lucena_project_defaults (CXX_STANDARD {= cxx_standard =}{% if msvc_latest %} MSVC_LATEST{% endif %})
+
+#	Regenerates `{= version_header =}` when the version changes.
+include (LucenaVersion)
+lucena_generate_files ("${PROJECT_SOURCE_DIR}")
+
+include (CTest)
+
+option ({= macro_prefix =}_BUILD_DOCS "Build the Doxygen documentation" OFF)
+
+
+#[[#############################################################################
+    targets
+#]]
+
+{% if kind == 'header-only' %}
+add_library ({= project_name =} INTERFACE)
+add_library ({= project_name =}::{= project_name =} ALIAS {= project_name =})
+
+target_include_directories (
+	{= project_name =}
+	INTERFACE
+		$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+		$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+{% if msvc_latest %}
+#	MSVC has no C++{= cxx_standard =} mode, so MSVC-style front ends (MSVC and
+#	clang-cl) get `/std:c++latest`, chosen in the consuming project.
+target_compile_options ({= project_name =} INTERFACE $<${LUCENA_MSVC_FRONTEND}:/std:c++latest>)
+target_compile_features ({= project_name =} INTERFACE $<$<NOT:${LUCENA_MSVC_FRONTEND}>:cxx_std_{= cxx_standard =}>)
+{% else %}
+target_compile_features ({= project_name =} INTERFACE cxx_std_{= cxx_standard =})
+{% endif %}
+{% elif kind == 'library' %}
+#	Static unless BUILD_SHARED_LIBS is on. Symbols are hidden by default
+#	(`lucena_project_defaults`), so a shared build needs export macros on the
+#	public API.
+add_library ({= project_name =} src/{= project_name =}.cpp)
+add_library ({= project_name =}::{= project_name =} ALIAS {= project_name =})
+
+target_include_directories (
+	{= project_name =}
+	PUBLIC
+		$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+		$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+{% if msvc_latest %}
+#	MSVC has no C++{= cxx_standard =} mode, so MSVC-style front ends (MSVC and
+#	clang-cl) get `/std:c++latest`.
+target_compile_options ({= project_name =} PUBLIC $<${LUCENA_MSVC_FRONTEND}:/std:c++latest>)
+target_compile_features ({= project_name =} PUBLIC $<$<NOT:${LUCENA_MSVC_FRONTEND}>:cxx_std_{= cxx_standard =}>)
+{% else %}
+target_compile_features ({= project_name =} PUBLIC cxx_std_{= cxx_standard =})
+{% endif %}
+{% else %}
+#	The application's code lives in a library, so the tests can link it.
+add_library ({= project_name =}Core STATIC src/{= prefix =}Core.cpp)
+target_include_directories ({= project_name =}Core PUBLIC ${PROJECT_SOURCE_DIR}/src)
+
+{% if msvc_latest %}
+#	MSVC has no C++{= cxx_standard =} mode, so MSVC-style front ends (MSVC and
+#	clang-cl) get `/std:c++latest`.
+target_compile_options ({= project_name =}Core PUBLIC $<${LUCENA_MSVC_FRONTEND}:/std:c++latest>)
+target_compile_features ({= project_name =}Core PUBLIC $<$<NOT:${LUCENA_MSVC_FRONTEND}>:cxx_std_{= cxx_standard =}>)
+{% else %}
+target_compile_features ({= project_name =}Core PUBLIC cxx_std_{= cxx_standard =})
+{% endif %}
+
+add_executable ({= project_name =} src/main.cpp)
+target_link_libraries ({= project_name =} PRIVATE {= project_name =}Core)
+{% endif %}
+
+
+#[[#############################################################################
+    install and package
+
+	The install tree is the package (`cpack` packs it). The `tests`
+	directory checks it{% if kind != 'app' %} with a `find_package` consumer{% endif %}.
+#]]
+
+include (LucenaPackage)
+
+lucena_install_package (
+{% if kind == 'header-only' %}
+	KIND HEADER_ONLY
+{% elif kind == 'library' %}
+	KIND LIBRARY
+{% else %}
+	KIND APP
+{% endif %}
+	TARGETS {= project_name =}
+{% if kind != 'app' %}
+	HEADERS include/{= project_name =}
+{% endif %}
+{% if platform_macros %}
+	PLATFORM_PREFIX {= macro_prefix =}
+{% endif %}
+	VENDOR "{= copyright_holder =}"
+)
+
+
+#[[#############################################################################
+    formatting, tests and docs
+#]]
+
+include (LucenaFormat)
+lucena_add_format_targets (
+	PATTERNS
+{% if kind != 'app' %}
+		include/*.hpp
+{% endif %}
+{% if kind != 'header-only' %}
+		src/*.cpp
+		src/*.hpp
+{% endif %}
+		tests/*.cpp
+		tests/*.hpp
+)
+
+if (BUILD_TESTING)
+	add_subdirectory (tests)
+endif()
+
+if ({= macro_prefix =}_BUILD_DOCS)
+	add_subdirectory (docs)
+endif()

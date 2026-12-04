@@ -1,0 +1,32 @@
+#[[#############################################################################
+
+    {= project_name =}
+    “docs/CMakeLists.txt”
+    Copyright © {= copyright_year =} {= copyright_holder =}
+
+	The Doxygen docs, built with -D{= macro_prefix =}_BUILD_DOCS=ON into
+	`build/docs/html` (the `{= project_name =}Docs` target). `docs.yml`
+	publishes them to GitHub Pages.
+
+#]]
+
+find_package (Doxygen REQUIRED)
+
+set (DOXYGEN_PROJECT_NAME "{= project_name =}")
+set (DOXYGEN_PROJECT_NUMBER "${PROJECT_VERSION}")
+set (DOXYGEN_PROJECT_BRIEF "{= description =}")
+set (DOXYGEN_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+set (DOXYGEN_USE_MDFILE_AS_MAINPAGE "${PROJECT_SOURCE_DIR}/README.md")
+set (DOXYGEN_STRIP_FROM_PATH "${PROJECT_SOURCE_DIR}")
+
+doxygen_add_docs (
+	{= project_name =}Docs
+	"${PROJECT_SOURCE_DIR}/README.md"
+{% if kind == 'app' %}
+	"${PROJECT_SOURCE_DIR}/src"
+{% else %}
+	"${PROJECT_SOURCE_DIR}/include"
+{% endif %}
+	ALL
+	COMMENT "Generating docs"
+)

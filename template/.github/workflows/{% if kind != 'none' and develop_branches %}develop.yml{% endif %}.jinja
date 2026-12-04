@@ -1,0 +1,61 @@
+---
+# {= project_name =}
+# “develop.yml”
+#
+# Validation for feature branches before they merge into `{= main_branch =}`:
+# every push to a branch whose name starts with `develop`, optionally after
+# one prefix such as a user name (`{= owner =}/develop-feature`), runs the
+# build-and-test matrix. It publishes nothing but failing tests' logs. Other
+# branches run no CI.
+#
+# A branch that differs from `{= main_branch =}` only in documentation skips
+# the matrix. `CI Result` is the one check to require. Run the workflow by
+# hand (`workflow_dispatch`) to force the matrix.
+
+name: Develop
+
+on:
+  push:
+    branches:
+      # GitHub matches against the whole name, and `*` doesn't match `/`, so
+      # the prefix is a single segment.
+      - "develop**"
+      - "*/develop**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a branch cancels that branch's run still in progress.
+concurrency:
+  group: develop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/changes.yml@{= workflows_ref =}
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      main-branch: {= main_branch =}
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    uses: bitweeder/lucenaWorkflows/.github/workflows/cmake-matrix.yml@{= workflows_ref =}
+    with:
+      entries: "{= platforms | join(',') =}"
+
+  result:
+    name: CI Result
+    if: always()
+    needs: [changes, build]
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: bitweeder/lucenaWorkflows/actions/ci-result@{= workflows_ref =}
+      with:
+        needs: ${{ toJSON(needs) }}
+
+...

@@ -1,0 +1,51 @@
+# {= project_name =}
+
+{% if kind != 'none' %}
+[![Build Matrix](https://github.com/{= owner =}/{= project_name =}/actions/workflows/main.yml/badge.svg?branch={= main_branch =})](https://github.com/{= owner =}/{= project_name =}/actions/workflows/main.yml)
+
+{% endif %}
+{= description =}
+
+{% if kind != 'none' %}
+## Building
+
+CMake 3.30 or later, and a compiler with C++{= cxx_standard =} support{% if msvc_latest %} (`/std:c++latest` with MSVC){% endif %}. The first configure fetches the shared build modules ([lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows)) and GoogleTest.
+
+```sh
+cmake -DCMAKE_BUILD_TYPE=Release -S . -B build
+cmake --build build
+ctest --test-dir build -C Release
+cmake --install build --prefix /path/to/install
+```
+
+With a multi-config generator (Visual Studio, Xcode, Ninja Multi-Config), pass the configuration to both steps: `cmake --build build --config Release` and `ctest --test-dir build -C Release`.
+{% if docs %}
+Add `-D{= macro_prefix =}_BUILD_DOCS=ON` for the Doxygen docs, in `build/docs/html`.
+{% endif %}
+`cmake --build build --target format` formats the sources with clang-format, and `format-dry` shows what it would change.
+
+{% if kind != 'app' %}
+## Using it
+
+```cmake
+find_package ({= project_name =} CONFIG REQUIRED)
+target_link_libraries (your_target PRIVATE {= project_name =}::{= project_name =})
+```
+
+Each [release](https://github.com/{= owner =}/{= project_name =}/releases) includes {% if kind == 'header-only' %}a package that works on every platform{% else %}a package for each platform{% endif %}, with the same contents as an install; point `CMAKE_PREFIX_PATH` at the unpacked directory.
+
+{% endif %}
+{% endif %}
+## Versioning
+
+We use [SemVer](https://semver.org/). The version is kept in `{= version_file =}`{% if kind != 'none' %} (and the generated `{= version_header =}`){% endif %}, and CI keeps it current: merging a pull request into `{= main_branch =}` bumps the patch number, or the minor or major number with a `version:minor` or `version:major` label (`version:none` skips it, as does a change only to documentation). Releases are cut with the manual **Release** workflow, which sets the version, tags the commit and starts the build of the draft release.
+
+## License
+
+{% if license == 'ncsa' %}
+[University of Illinois/NCSA Open Source License](LICENSE.md).
+{% elif license == 'mit' %}
+[MIT License](LICENSE.md).
+{% else %}
+Proprietary; see [LICENSE.md](LICENSE.md).
+{% endif %}

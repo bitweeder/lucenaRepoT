@@ -1,0 +1,6 @@
+# Normalize line endings in the repository; scripts keep LF everywhere, since
+# CI runs them under Git Bash on Windows too.
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+*.cmake text eol=lf

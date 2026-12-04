@@ -1,0 +1,18 @@
+/*------------------------------------------------------------------------------
+
+  {= project_name =}
+  “main.cpp”
+  Copyright © {= copyright_year =} {= copyright_holder =}
+
+------------------------------------------------------------------------------*/
+
+#include <cstdio>
+
+#include "{= prefix =}Core.hpp"
+#include "{= prefix =}Version.hpp"
+
+int
+main() {
+  std::printf("{= project_name =} %s: %d\n", {= macro_prefix =}_VERSION_STRING, {= prefix =}::answer());
+  return 0;
+}

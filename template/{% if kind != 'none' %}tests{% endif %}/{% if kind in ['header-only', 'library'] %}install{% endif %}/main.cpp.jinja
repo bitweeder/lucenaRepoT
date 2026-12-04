@@ -1,0 +1,17 @@
+/*------------------------------------------------------------------------------
+
+  {= project_name =}
+  “tests/install/main.cpp”
+  Copyright © {= copyright_year =} {= copyright_holder =}
+
+------------------------------------------------------------------------------*/
+
+#include <cstdio>
+
+#include <{= project_name =}/{= project_name =}.hpp>
+
+int
+main() {
+  std::printf("{= project_name =} %s\n", {= macro_prefix =}_VERSION_STRING);
+  return {= prefix =}::answer() == 42 ? 0 : 1;
+}

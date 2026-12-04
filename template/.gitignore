@@ -1,0 +1,17 @@
+# Global
+.DS_Store
+/build/
+CMakeUserPresets.json
+
+# CMake; only intended to catch accidental spills
+/CMakeFiles/
+CMakeCache.txt
+
+# Editors and IDEs
+.vscode/
+.vs/
+.idea/
+xcuserdata/
+
+# Agent session notes
+HANDOFF.md

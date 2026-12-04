@@ -1,0 +1,48 @@
+# AGENTS.md
+
+This file provides guidance to coding agents when working with code in this repository.
+
+## What this is
+
+{= project_name =}: {= description =}
+
+The repository was set up from the [lucenaRepoT](https://github.com/bitweeder/lucenaRepoT) Copier template (`.copier-answers.yml`). Its CI{% if kind != 'none' %} and CMake modules{% endif %} come from [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) at `{= workflows_ref =}`. The files in `.github/workflows/`{% if kind != 'none' %}, `cmake/LucenaBootstrap.cmake`{% endif %} and `tools/settings/apply.sh` follow the template, so change them there and run `copier update`, not by hand.
+
+{% if kind != 'none' %}
+## Commands
+
+CMake ≥ 3.30. In-source builds are rejected; always use a separate `build/` dir.
+
+```sh
+cmake -DCMAKE_BUILD_TYPE=Release -S . -B build      # configure; fetches lucenaWorkflows and GoogleTest
+cmake --build build
+ctest --test-dir build -C Release
+cmake --build build --target format                 # or format-dry, which fails if anything needs formatting
+```
+
+Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR_LUCENAWORKFLOWS=<path>`.
+
+`{= version_header =}` is generated from `cmake/{= prefix =}Version.hpp.in` on every configure, and tracked for consumers that don't use CMake; don't edit it. The version is in `cmake/Version.cmake`, which CI maintains: don't change it in a pull request.
+
+{% endif %}
+## CI
+
+- `main.yml` runs on `{= main_branch =}` and `v*` tags{% if kind != 'none' %}: the build-and-test matrix ({= platforms | join(', ') =}){% endif %}, and on a tag a draft release{% if kind != 'none' %} with the packages{% endif %}.
+{% if kind != 'none' and develop_branches %}
+- `develop.yml` runs the matrix on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
+{% endif %}
+- `version.yml` bumps the version when a pull request merges (labels `version:major`, `version:minor`, `version:none`); `release.yml`, run by hand, sets the version and tags the release. Both push as the release GitHub App.
+- Changes that only touch the paths in `.github/docs-only.txt` skip the matrix and don't bump the version.
+- `CI Result` is the one check the branch ruleset requires.
+{% if docs %}
+- `docs.yml` publishes the Doxygen docs to GitHub Pages.
+{% endif %}
+- Repository settings (labels, rulesets{% if docs %}, Pages{% endif %}, secrets) come from `tools/settings/apply.sh`, which the maintainer runs by hand.
+
+## Conventions
+
+- Never make a git commit on your own, even when a task seems finished: leave every change uncommitted in the working tree for the maintainer to review.
+{% if kind != 'none' %}
+- Style comes from `.clang-format`.
+- Sources are UTF-8; MSVC test targets pass `/utf-8`.
+{% endif %}

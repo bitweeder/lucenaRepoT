@@ -1,0 +1,40 @@
+---
+# {= project_name =}
+# “version.yml”
+#
+# Bumps the version in `{= version_file =}` when a pull request is merged into
+# `{= main_branch =}`, with lucenaWorkflows' `bump-version.yml`: the patch
+# number, unless the pull request is labeled `version:major`, `version:minor`
+# or `version:none`, or changes only documentation. It runs on
+# `pull_request_target` and checks out `{= main_branch =}` only; it pushes as
+# the release App (secrets `RELEASE_APP_CLIENT_ID` and
+# `RELEASE_APP_PRIVATE_KEY`).
+
+name: Version
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches:
+      - {= main_branch =}
+
+permissions: {}
+
+# Shared with `release.yml`, so only one of them changes the version at a time;
+# queued, not cancelled, so back-to-back merges each get their bump.
+concurrency:
+  group: version-{= main_branch =}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.event.pull_request.merged
+    uses: bitweeder/lucenaWorkflows/.github/workflows/bump-version.yml@{= workflows_ref =}
+    with:
+      version-file: {= version_file =}
+      main-branch: {= main_branch =}
+    secrets:
+      app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+...

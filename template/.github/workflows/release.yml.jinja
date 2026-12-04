@@ -1,0 +1,46 @@
+---
+# {= project_name =}
+# “release.yml”
+#
+# Cuts a release, run by hand from the Actions tab: with a version, sets
+# `{= main_branch =}` to it and commits; without one, releases the current
+# version. Either way it tags the commit `v<version>`, which starts
+# `main.yml`'s release build. Try `dry_run` first. Cut releases here, not by
+# tagging by hand: the tag ruleset lets only the release App create `v*`
+# tags, and `main.yml` fails a tag that doesn't match the source's version.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, X.Y.Z or X.Y.Z.T; empty releases {= main_branch =}'s current version"
+        required: false
+        default: ""
+        type: string
+      dry_run:
+        description: "Show the commit and tag without pushing them"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: version-{= main_branch =}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/tag-release.yml@{= workflows_ref =}
+    with:
+      version-file: {= version_file =}
+      version: ${{ inputs.version }}
+      dry-run: ${{ inputs.dry_run }}
+      main-branch: {= main_branch =}
+    secrets:
+      app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+...

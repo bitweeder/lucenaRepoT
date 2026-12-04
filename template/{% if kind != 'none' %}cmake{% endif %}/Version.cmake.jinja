@@ -1,0 +1,28 @@
+#[[#############################################################################
+
+    {= project_name =}
+    “Version.cmake”
+    Copyright © {= copyright_year =} {= copyright_holder =}
+
+	The project's version, included by `CMakeLists.txt` before `project()`.
+	CI keeps it current: `.github/workflows/version.yml` bumps it when a pull
+	request is merged, and `release.yml` sets it for a release. Both go
+	through lucenaWorkflows' `LucenaSetVersion.cmake`, which rewrites the
+	`PROJECT_VERSION_*` lines below; keep each on one line, in this form. Don't
+	change it in a pull request. To change it locally, after a configure:
+
+		cmake -DLUCENA_VERSION_FILE=cmake/Version.cmake -DLUCENA_BUMP=patch \
+			-P build/_deps/lucenaworkflows-src/cmake/LucenaSetVersion.cmake
+
+	`LUCENA_GENERATED_FILES` lists the files generated from it, as template
+	and output pairs; every configure regenerates them.
+
+#]]
+
+set (PROJECT_VERSION_MAJOR 0)
+set (PROJECT_VERSION_MINOR 1)
+set (PROJECT_VERSION_PATCH 0)
+set (PROJECT_VERSION_TWEAK 0)
+
+set (LUCENA_GENERATED_FILES
+	"cmake/{= prefix =}Version.hpp.in" "{= version_header =}")

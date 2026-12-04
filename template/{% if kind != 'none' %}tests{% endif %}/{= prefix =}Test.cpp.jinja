@@ -1,0 +1,30 @@
+/*------------------------------------------------------------------------------
+
+  {= project_name =}
+  “{= prefix =}Test.cpp”
+  Copyright © {= copyright_year =} {= copyright_holder =}
+
+------------------------------------------------------------------------------*/
+
+#include <string_view>
+
+{% if kind == 'app' %}
+#include <gtest/gtest.h>
+
+#include "{= prefix =}Core.hpp"
+#include "{= prefix =}Version.hpp"
+{% elif project_name < 'gtest' %}
+#include <{= project_name =}/{= project_name =}.hpp>
+#include <gtest/gtest.h>
+{% else %}
+#include <gtest/gtest.h>
+#include <{= project_name =}/{= project_name =}.hpp>
+{% endif %}
+
+TEST({= prefix =}, Answer) {
+  EXPECT_EQ({= prefix =}::answer(), 42);
+}
+
+TEST({= prefix =}, Version) {
+  EXPECT_FALSE(std::string_view({= macro_prefix =}_VERSION_STRING).empty());
+}

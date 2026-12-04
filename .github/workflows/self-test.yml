@@ -1,0 +1,104 @@
+---
+# Lucena Repository Template
+# “self-test.yml”
+# Copyright © 2026 Lucena
+# All Rights Reserved
+#
+# This file is distributed under the University of Illinois Open Source
+# License. See LICENSE.md for details.
+#
+# The template's own CI: renders it with Copier for each kind, with the
+# defaults, lints the rendered workflows (actionlint), and for the C++ kinds
+# configures, builds, tests and packs the result against lucenaWorkflows
+# (the version the template names), checking that configuring leaves the
+# rendered tree as committed. `Template Result` is the check to require.
+
+name: Self Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: self-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render ${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [header-only, library, app, none]
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 0
+
+    - name: Render
+      env:
+        KIND: ${{ matrix.kind }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        pipx run 'copier~=9.4' copy --defaults --vcs-ref HEAD \
+          --data project_name=lucenaFoo \
+          --data "description=A rendered test project" \
+          --data "kind=${KIND}" \
+          . "${RUNNER_TEMP}/out"
+        cd "${RUNNER_TEMP}/out"
+        find . -type f -not -path './.git/*' | sort
+        if grep -rn -E '\{=|=\}|\{%|%\}' . ; then
+          echo "::error::Unrendered template delimiters"; exit 1
+        fi
+        git init -q -b main
+        git add -A
+        git -c user.name=ci -c user.email=ci@example.com commit -qm rendered
+
+    - name: Lint Workflows
+      shell: bash
+      run: |
+        set -euo pipefail
+        go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+        cd "${RUNNER_TEMP}/out"
+        "$(go env GOPATH)/bin/actionlint" -color
+        bash -n tools/settings/apply.sh
+
+    - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v1
+      if: matrix.kind != 'none'
+
+    - name: Build and Test
+      if: matrix.kind != 'none'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "${RUNNER_TEMP}/out"
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+          git diff
+          echo "::error::Configuring changed the rendered files"; exit 1
+        fi
+        cmake --build build
+        ctest --test-dir build -C Release --output-on-failure --no-tests=error
+        (cd build && cpack -C Release)
+
+  result:
+    name: Template Result
+    if: always()
+    needs: [render]
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: bitweeder/lucenaWorkflows/actions/ci-result@v1
+      with:
+        needs: ${{ toJSON(needs) }}
+
+...
