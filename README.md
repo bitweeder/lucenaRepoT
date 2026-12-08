@@ -38,10 +38,11 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
 1. Install the release GitHub App on the repository (see lucenaWorkflows' README for creating it).
 2. Run `tools/settings/apply.sh --dry-run`, then without `--dry-run`. It sets up:
    - the `version:*` labels
-   - a ruleset requiring `CI Result` on the default branch, and one protecting `v*` tags
+   - the standard rulesets: "Merge Hygiene" (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), "No force pushes or deletions" (nobody bypasses it), and "Release Tags" on `v*`
    - Pages, when docs are on
    - with `--secret`, the App's secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`
-3. Remove any classic branch protection the ruleset replaces.
+3. Remove any classic branch protection the rulesets replace.
+4. Leave "Require actions to be pinned to a full-length commit SHA" off in Settings → Actions → General: the rendered workflows run lucenaWorkflows' actions at its `v1` tag (see its README).
 
 ## Questions
 
@@ -56,7 +57,7 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
 | `docs` | Doxygen docs, published to GitHub Pages. |
 | `develop_branches` | Run CI on `develop…` and `<name>/develop…` branches. |
 | `main_branch`, `copyright_holder`, `copyright_year`, `license` | As named; the license is NCSA, MIT or proprietary. |
-| `release_app_slug` | The release App's slug, written into the settings script. |
+| `release_app_id` | The release App's numeric App ID, from its settings page (default `6029695`, the `lucena-release` App shared by Lucena projects), written into the settings script. It's the ID rather than the slug because a private App usually can't be looked up by slug with `gh`'s own login. |
 | `workflows_ref` | The lucenaWorkflows version to call (`v1`). |
 
 ## What it writes

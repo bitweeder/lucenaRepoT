@@ -157,10 +157,11 @@ license:
     Proprietary (all rights reserved): proprietary
   default: ncsa
 
-release_app_slug:
+release_app_id:
   type: str
-  help: "The release GitHub App's slug (from its URL), for the settings script; empty to fill in later"
-  default: ""
+  help: "The release GitHub App's numeric App ID, from its settings page, for the settings script (default: the shared lucena-release App); empty to fill in later"
+  default: "6029695"
+  validator: "{% if release_app_id and not release_app_id.isdigit() %}The App ID is a number{% endif %}"
 
 workflows_ref:
   type: str

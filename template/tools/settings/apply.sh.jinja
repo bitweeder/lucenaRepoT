@@ -15,6 +15,11 @@
 #   tools/settings/apply.sh --secret RELEASE_APP_CLIENT_ID=<client-id> \
 #     --secret RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem
 #
+# The rulesets let the release App bypass them; it's named below by its
+# numeric App ID (on its settings page), which never changes. A private App
+# usually can't be looked up by slug with `gh`'s own login. An `--app-id` or
+# `--app-slug` argument overrides it.
+#
 # The script is downloaded at lucenaWorkflows {= workflows_ref =} (override with
 # LUCENA_WORKFLOWS_REF), or taken from a local checkout in
 # LUCENA_WORKFLOWS_DIR.
@@ -32,12 +37,29 @@ else
 fi
 
 args=()
-{% if release_app_slug %}
-args+=(--app-slug "{= release_app_slug =}")
+
+# The App, unless the arguments name it already.
+named=false
+
+for arg in "$@"; do
+	case "${arg}" in
+		--app-id | --app-slug) named=true ;;
+	esac
+done
+
+{% if release_app_id %}
+if [ "${named}" = "false" ]; then
+	args+=(--app-id "{= release_app_id =}")
+fi
 {% else %}
-# Add the release App's slug here once it exists, so the rulesets let it
-# bypass them:
-# args+=(--app-slug "<slug>")
+# Name the release App here once it exists, by its App ID from its settings
+# page, so the rulesets let it bypass them:
+# if [ "${named}" = "false" ]; then
+# 	args+=(--app-id "<App ID>")
+# fi
+if [ "${named}" = "false" ]; then
+	echo "No release App named; pass --app-id <App ID>, or add it to this script" >&2
+fi
 {% endif %}
 {% if docs %}
 args+=(--pages)

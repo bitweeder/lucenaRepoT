@@ -5,18 +5,31 @@
 # Bumps the version in `{= version_file =}` when a pull request is merged into
 # `{= main_branch =}`, with lucenaWorkflows' `bump-version.yml`: the patch
 # number, unless the pull request is labeled `version:major`, `version:minor`
-# or `version:none`, or changes only documentation. It runs on
-# `pull_request_target` and checks out `{= main_branch =}` only; it pushes as
-# the release App (secrets `RELEASE_APP_CLIENT_ID` and
+# or `version:none`, or changes only documentation. It runs on pushes to
+# `{= main_branch =}` and bumps only a push that merged a pull request:
+# direct pushes, and its own bump and release commits, are left alone. (It
+# doesn't use `pull_request_target`, which GitHub blocks on public
+# repositories by default.) Run it by hand to bump a merge whose bump failed.
+# It pushes as the release App (secrets `RELEASE_APP_CLIENT_ID` and
 # `RELEASE_APP_PRIVATE_KEY`).
 
 name: Version
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches:
       - {= main_branch =}
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "The part of the version to bump"
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 permissions: {}
 
@@ -28,11 +41,14 @@ concurrency:
 
 jobs:
   bump:
-    if: github.event.pull_request.merged
     uses: bitweeder/lucenaWorkflows/.github/workflows/bump-version.yml@{= workflows_ref =}
+    permissions:
+      contents: read
+      pull-requests: read
     with:
       version-file: {= version_file =}
       main-branch: {= main_branch =}
+      bump: ${{ inputs.bump }}
     secrets:
       app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

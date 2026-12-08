@@ -12,10 +12,13 @@
 # `tools/settings/apply-settings.sh`; run it by hand from this repository
 # once it's on GitHub, with `--dry-run` first. Extra options are passed on.
 #
-#   - `main` requires `Template Result`. No version labels: releases are
-#     tagged by hand (`git tag -a vX.Y.Z`), and Copier offers the newest tag
-#     to `copier update`.
-#   - `v*` tags can't be moved or deleted, except by administrators.
+#   - The standard rulesets (see lucenaWorkflows' `apply-settings.sh`), with
+#     `Template Result` as `main`'s check: signed commits and pull requests,
+#     which an admin can bypass, and no force pushes or deletions at all. No
+#     version labels: releases are tagged by hand (`git tag -a vX.Y.Z`), and
+#     Copier offers the newest tag to `copier update`.
+#   - `v*` tags can't be moved or deleted, except by administrators; anyone
+#     with write access can create one.
 #
 # The script is downloaded at lucenaWorkflows v1 (override with
 # LUCENA_WORKFLOWS_REF), or taken from a local checkout in
@@ -35,7 +38,7 @@ fi
 
 bash "${script}" \
 	--no-labels \
+	--no-app \
 	--check "Template Result" \
 	--no-tag-creation \
-	--admin-bypass always \
 	"$@"
