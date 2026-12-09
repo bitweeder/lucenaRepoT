@@ -1,6 +1,6 @@
 # lucenaRepoT
 
-The [Copier](https://copier.readthedocs.io/) template for Lucena projects. It writes the thin, per-repository side of [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows): caller workflows, a CMake skeleton that fetches the shared modules, a version file, and a settings script. The shared side (the reusable workflows, actions and CMake modules) stays in lucenaWorkflows, so most fixes reach every project without touching it again.
+The [Copier](https://copier.readthedocs.io/) template for Lucena projects. It writes the thin, per-repository side of [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows): caller workflows, a CMake skeleton that fetches the shared modules, a version file, and a settings script. The shared side (the reusable workflows, actions and CMake modules) stays in [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows), so most fixes reach every project without touching it again.
 
 This repo template is Claude-generated from a fully-tested repo. It’s still being evaluated, and is very likely not ready for general use.
 
@@ -12,53 +12,55 @@ You need Copier 9.4 or later (`pipx install copier`, or `pipx run copier …`).
 
 ```sh
 copier copy gh:bitweeder/lucenaRepoT lucenaFoo
-cd lucenaFoo && git init -b main && git add -A && git commit -m "Start from lucenaRepoT"
+cd lucenaFoo && git init -b main && git add -A && git commit -m 'Start from `lucenaRepoT`'
 ```
 
 **An existing repository:** run it in the repository, on a branch, then review the result before committing:
 
 ```sh
-git switch -c adopt-template
+cd lucenaFoo && git switch -c adopt-template
 copier copy gh:bitweeder/lucenaRepoT .
 git status && git diff
 ```
 
-Starter files are written only where they don't exist, so the project's own code and documents are left alone: the README, AGENTS.md, LICENSE.md, `.gitignore`, `CMakeLists.txt`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template's, and Copier asks before replacing any existing file:
+Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
 - the caller workflows
 - `cmake/LucenaBootstrap.cmake`
 - `tools/settings/apply.sh`
 - `.gitattributes`
 - `.clang-format`
 
-An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its kind is the reference (render one into a scratch directory). See lucenaBAL for a project that adopted lucenaWorkflows by hand.
+An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its [kind](#kind) is the reference (one can be rendered into a scratch directory). See [lucenaBAL](https://github.com/bitweeder/lucenaBAL) for a project that adopted [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) by hand.
 
-**Later template changes:** `copier update` in the project merges them into its template-owned files, using the answers in `.copier-answers.yml`. Fixes to the shared workflows and modules don't need it: they arrive through lucenaWorkflows' `v1` tag.
+**Later template changes:** `copier update` in the project merges them into its template-owned files, using the answers in `.copier-answers.yml`. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v1` tag.
 
 **On GitHub, once the repository exists:**
-1. Install the release GitHub App on the repository (see lucenaWorkflows' README for creating it).
-2. Run `tools/settings/apply.sh --dry-run`, then without `--dry-run`. It sets up:
+1. Install the release GitHub App on the repository (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md) for creating it).
+2. Run `tools/settings/apply.sh --dry-run`, then again without `--dry-run` after validating the output. It sets up:
    - the `version:*` labels
-   - the standard rulesets: "Merge Hygiene" (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), "No force pushes or deletions" (nobody bypasses it), and "Release Tags" on `v*`
+   - the standard rulesets: **Merge Hygiene** (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), **No force pushes or deletions** (nobody bypasses it), and **Release Tags** on `v*`
    - Pages, when docs are on
    - with `--secret`, the App's secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`
 3. Remove any classic branch protection the rulesets replace.
-4. Leave "Require actions to be pinned to a full-length commit SHA" off in Settings → Actions → General: the rendered workflows run lucenaWorkflows' actions at its `v1` tag (see its README).
+4. Leave “Require actions to be pinned to a full-length commit SHA” off in **Settings → Actions → General**: the rendered workflows run the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) GitHub Actions at its `v1` tag (see its [README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md)).
 
-## Questions
+## Configuration
 
-| Question | Meaning |
+When run, Copier will request metadata from the user about the repo, which is then stored in `.copier-answers.yml` and informs how the template is configured, both on initial installation and subsequent updates.
+
+| Metadata | Meaning |
 |---|---|
-| `project_name`, `description`, `owner` | The project's name (as in `find_package`), a one-line description, and its GitHub owner. |
+| `project_name`, `description`, `owner` | The project’s name (as used in `find_package`), a one-line description, and its GitHub owner. |
 | `prefix`, `macro_prefix` | A short lowercase prefix for file names (`lfooVersion.hpp`) and its uppercase form for macros and CMake options (`LFOO_BUILD_DOCS`). |
-| `kind` | `header-only`, `library` (compiled), `app`, or `none`: no C++, only versioning (a plain `VERSION` file), releases and rulesets. |
+| <a id="kind"></a>`kind` | `header-only`, `library` (compiled), `app`, or `none`: no C++, only versioning (a plain `VERSION` file), releases and rulesets. |
 | `cxx_standard` | The C++ Standard. From C++26 on, MSVC-style front ends get `/std:c++latest`, since MSVC has no later mode. |
 | `platforms` | The CI entries: macOS (Xcode), Ubuntu (GCC), Windows (MSVC), Windows (clang-cl). |
-| `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied in the consumer's configure, as lucenaBAL does. |
-| `docs` | Doxygen docs, published to GitHub Pages. |
+| `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
+| `docs` | (Doxygen)[https://www.doxygen.nl/] docs, published to GitHub Pages. |
 | `develop_branches` | Run CI on `develop…` and `<name>/develop…` branches. |
 | `main_branch`, `copyright_holder`, `copyright_year`, `license` | As named; the license is NCSA, MIT or proprietary. |
-| `release_app_id` | The release App's numeric App ID, from its settings page (default `6029695`, the `lucena-release` App shared by Lucena projects), written into the settings script. It's the ID rather than the slug because a private App usually can't be looked up by slug with `gh`'s own login. |
-| `workflows_ref` | The lucenaWorkflows version to call (`v1`). |
+| `release_app_id` | The release App’s numeric App ID, from its settings page (default `6029695`, the `lucena-release` App shared by Lucena projects), written into the settings script. (It’s the ID rather than the slug because a private App usually can’t be looked up by slug with `gh`’s own login.) |
+| `workflows_ref` | The [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) version to call (`v1`). |
 
 ## What it writes
 
@@ -69,20 +71,20 @@ For every kind:
   - `release.yml`: cutting a release
   - `develop.yml` and `docs.yml`, when chosen
 - **`.github/`:** `docs-only.txt`, which lists the files whose changes skip the tests and the version bump, and `dependabot.yml`.
-- **`tools/settings/apply.sh`:** applies the repository's GitHub settings.
+- **`tools/settings/apply.sh`:** applies the repository’s GitHub settings.
 - **Repository files:** README, AGENTS.md, LICENSE.md, `.gitignore` and `.gitattributes`.
 
 The C++ kinds also get:
-- **`CMakeLists.txt`:** uses lucenaWorkflows' modules for the project defaults, the generated version header, install rules and packages, the format targets, GoogleTest and the install test.
-- **`cmake/`:** `LucenaBootstrap.cmake` (fetches those modules), `Version.cmake` and the version header's template.
-- **Starter code and tests:** placeholder code, a GoogleTest test, and for libraries a `find_package` consumer in `tests/install/`.
-- **Formatting:** `.clang-format`, lucenaBAL's style.
+- **`CMakeLists.txt`:** uses [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) for the project defaults, the generated version header, install rules and packages, the format targets, [GoogleTest](https://github.com/google/googletest) and the install test.
+- **`cmake/`:** `LucenaBootstrap.cmake` (fetches those modules), `Version.cmake` and the version header’s template.
+- **Starter code and tests:** placeholder code, a [GoogleTest](https://github.com/google/googletest) test, and—for libraries—a `find_package` consumer in `tests/install/`.
+- **Formatting:** `.clang-format`, lucenaBAL’s style.
 
 Each rendered project passes its own tests, `format-dry`, and the check that configuring leaves its tracked files alone.
 
 ## Developing the template
 
-Variables use `{= … =}` instead of Jinja's `{{ … }}`, so GitHub's `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn't written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
+Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
 
 Release by tagging `main` (`git tag -a vX.Y.Z`); `copier update` offers projects the newest tag.
 
