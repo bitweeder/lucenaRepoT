@@ -6,7 +6,10 @@
 #
 # Applies this repository's GitHub settings with lucenaWorkflows'
 # `tools/settings/apply-settings.sh`; see that script's header for what it
-# does and for every option. Extra arguments are passed on. Run it by hand
+# does and for every option. Besides its standard rulesets and shared
+# repository settings, this passes the repository's description{% if docs %},
+# its Pages URL as its website, and turns on Pages{% endif %}.
+# Extra arguments are passed on. Run it by hand
 # from this repository once it's on GitHub, as an administrator, with
 # `--dry-run` first. It's idempotent.
 #
@@ -61,8 +64,12 @@ if [ "${named}" = "false" ]; then
 	echo "No release App named; pass --app-id <App ID>, or add it to this script" >&2
 fi
 {% endif %}
+{% if description %}
+args+=(--description '{= description | replace("'", "'\\''") =}')
+{% endif %}
 {% if docs %}
 args+=(--pages)
+args+=(--homepage "https://{= owner | lower =}.github.io/{= project_name =}")
 {% endif %}
 
 bash "${script}" "${args[@]+"${args[@]}"}" "$@"

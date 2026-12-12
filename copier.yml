@@ -166,7 +166,7 @@ release_app_id:
 workflows_ref:
   type: str
   help: "The lucenaWorkflows version to use"
-  default: v1
+  default: v2
 
 # Computed, not asked or recorded.
 
