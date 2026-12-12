@@ -32,7 +32,9 @@ Starter files are written only where they don’t exist, so the project’s own 
 
 An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its [kind](#kind) is the reference (one can be rendered into a scratch directory). See [lucenaBAL](https://github.com/bitweeder/lucenaBAL) for a project that adopted [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) by hand.
 
-**Later template changes:** `copier update` in the project merges them into its template-owned files, using the answers in `.copier-answers.yml`. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v1` tag.
+**Later template changes:** `copier update` in the project merges them into its template-owned files, using the answers in `.copier-answers.yml`. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v2` tag. Moving to a new lucenaWorkflows major version does: `workflows_ref` is a recorded answer, so a project made with `v1` changes it with `copier update --data workflows_ref=v2`.
+
+**Community files:** the template ships no code of conduct or contributing guide. GitHub serves the account-wide defaults from [`bitweeder/.github`](https://github.com/bitweeder/.github) to every repository without its own; add one to the project only to override them.
 
 **On GitHub, once the repository exists:**
 1. Install the release GitHub App on the repository (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md) for creating it).
@@ -40,9 +42,11 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
    - the `version:*` labels
    - the standard rulesets: **Merge Hygiene** (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), **No force pushes or deletions** (nobody bypasses it), and **Release Tags** on `v*`
    - Pages, when docs are on
+   - the description (the `description` answer) and, when docs are on, the website `https://<owner>.github.io/<project_name>`
+   - the settings every Lucena project shares: head branches deleted once merged; no wiki or Projects; Dependabot alerts and security updates, and secret scanning with push protection; and a read-only `GITHUB_TOKEN` by default that can't approve pull requests (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md) for the options that turn each off)
    - with `--secret`, the App's secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`
 3. Remove any classic branch protection the rulesets replace.
-4. Leave “Require actions to be pinned to a full-length commit SHA” off in **Settings → Actions → General**: the rendered workflows run the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) GitHub Actions at its `v1` tag (see its [README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md)).
+4. Leave “Require actions to be pinned to a full-length commit SHA” off in **Settings → Actions → General**: the rendered workflows run the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) GitHub Actions at its `v2` tag (see its [README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md)).
 
 ## Configuration
 
@@ -60,7 +64,7 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `develop_branches` | Run CI on `develop…` and `<name>/develop…` branches. |
 | `main_branch`, `copyright_holder`, `copyright_year`, `license` | As named; the license is NCSA, MIT or proprietary. |
 | `release_app_id` | The release App’s numeric App ID, from its settings page (default `6029695`, the `lucena-release` App shared by Lucena projects), written into the settings script. (It’s the ID rather than the slug because a private App usually can’t be looked up by slug with `gh`’s own login.) |
-| `workflows_ref` | The [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) version to call (`v1`). |
+| `workflows_ref` | The [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) version to call (`v2`). |
 
 ## What it writes
 

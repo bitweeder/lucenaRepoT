@@ -72,7 +72,7 @@ jobs:
         "$(go env GOPATH)/bin/actionlint" -color
         bash -n tools/settings/apply.sh
 
-    - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v1
+    - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v2
       if: matrix.kind != 'none'
 
     - name: Build and Test
@@ -97,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: bitweeder/lucenaWorkflows/actions/ci-result@v1
+    - uses: bitweeder/lucenaWorkflows/actions/ci-result@v2
       with:
         needs: ${{ toJSON(needs) }}
 

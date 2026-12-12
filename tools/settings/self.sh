@@ -20,7 +20,7 @@
 #   - `v*` tags can't be moved or deleted, except by administrators; anyone
 #     with write access can create one.
 #
-# The script is downloaded at lucenaWorkflows v1 (override with
+# The script is downloaded at lucenaWorkflows v2 (override with
 # LUCENA_WORKFLOWS_REF), or taken from a local checkout in
 # LUCENA_WORKFLOWS_DIR.
 
@@ -32,7 +32,7 @@ else
 	script="$(mktemp)"
 	trap 'rm -f "${script}"' EXIT
 	gh api -H "Accept: application/vnd.github.raw+json" \
-		"repos/bitweeder/lucenaWorkflows/contents/tools/settings/apply-settings.sh?ref=${LUCENA_WORKFLOWS_REF:-v1}" \
+		"repos/bitweeder/lucenaWorkflows/contents/tools/settings/apply-settings.sh?ref=${LUCENA_WORKFLOWS_REF:-v2}" \
 		> "${script}"
 fi
 
