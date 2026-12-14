@@ -8,7 +8,14 @@
 # `tools/settings/apply-settings.sh`; see that script's header for what it
 # does and for every option. Besides its standard rulesets and shared
 # repository settings, this passes the repository's description{% if docs %},
-# its Pages URL as its website, and turns on Pages{% endif %}.
+# and turns on Pages with its URL as the website{% endif %}.
+#
+# What applies depends on the visibility and the owner's plan, which the
+# script reads each time: a private repository gets no Pages site (it would
+# be public; `--private-pages` publishes it anyway), and on the Free plan no
+# rulesets, and never secret scanning in a personal account. To make the
+# repository public or private, run this with `--visibility public` or
+# `--visibility private`, which changes it and then applies what fits.
 # Extra arguments are passed on. Run it by hand
 # from this repository once it's on GitHub, as an administrator, with
 # `--dry-run` first. It's idempotent.
@@ -69,7 +76,7 @@ args+=(--description '{= description | replace("'", "'\\''") =}')
 {% endif %}
 {% if docs %}
 args+=(--pages)
-args+=(--homepage "https://{= owner | lower =}.github.io/{= project_name =}")
+args+=(--pages-homepage)
 {% endif %}
 
 bash "${script}" "${args[@]+"${args[@]}"}" "$@"

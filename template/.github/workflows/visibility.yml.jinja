@@ -1,0 +1,24 @@
+---
+# {= project_name =}
+# “visibility.yml”
+#
+# When the repository is made public, opens an issue saying to run
+# `tools/settings/apply.sh` again, with lucenaWorkflows'
+# `visibility-changed.yml`: a public repository is offered settings a private
+# one isn't (see that script's header). It changes no settings itself. Nothing
+# fires when the repository is made private; run the script by hand then, or
+# change the visibility with it (`tools/settings/apply.sh --visibility
+# private`).
+
+name: Visibility
+
+on:
+  public:
+
+permissions: {}
+
+jobs:
+  notice:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/visibility-changed.yml@{= workflows_ref =}
+    permissions:
+      issues: write
