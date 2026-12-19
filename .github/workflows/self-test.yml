@@ -7,7 +7,7 @@
 # This file is distributed under the University of Illinois Open Source
 # License. See LICENSE.md for details.
 #
-# The template's own CI: renders it with Copier for each kind, with the
+# The template’s own CI: renders it with Copier for each kind, with the
 # defaults, lints the rendered workflows (actionlint), and for the C++ kinds
 # configures, builds, tests and packs the result against lucenaWorkflows
 # (the version the template names), checking that configuring leaves the

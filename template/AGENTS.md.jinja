@@ -22,7 +22,7 @@ cmake --build build --target format                 # or format-dry, which fails
 
 Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR_LUCENAWORKFLOWS=<path>`.
 
-`{= version_header =}` is generated from `cmake/{= prefix =}Version.hpp.in` on every configure, and tracked for consumers that don't use CMake; don't edit it. The version is in `cmake/Version.cmake`, which CI maintains: don't change it in a pull request.
+`{= version_header =}` is generated from `cmake/{= prefix =}Version.hpp.in` on every configure, and tracked for consumers that don’t use CMake; don’t edit it. The version is in `cmake/Version.cmake`, which CI maintains: don’t change it in a pull request.
 
 {% endif %}
 ## CI
@@ -32,7 +32,7 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 - `develop.yml` runs the matrix on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
 {% endif %}
 - `version.yml` bumps the version when a pull request merges (labels `version:major`, `version:minor`, `version:none`); `release.yml`, run by hand, sets the version and tags the release. Both push as the release GitHub App.
-- Changes that only touch the paths in `.github/docs-only.txt` skip the matrix and don't bump the version.
+- Changes that only touch the paths in `.github/docs-only.txt` skip the matrix and don’t bump the version.
 - `CI Result` is the one check the branch ruleset requires.
 {% if docs %}
 - `docs.yml` publishes the Doxygen docs to GitHub Pages.

@@ -7,9 +7,9 @@
 # License. See LICENSE.md for details.
 #
 # The Copier template for Lucena projects; see README.md. Variables use `{=`
-# and `=}` rather than Jinja's `{{`/`}}`, so GitHub's `${{ … }}` expressions
-# pass through untouched; comments use `{##` and `##}`, so shell's `${#…}`
-# does too. Blocks keep Jinja's `{% … %}`.
+# and `=}` rather than Jinja’s `{{`/`}}`, so GitHub’s `${{ … }}` expressions
+# pass through untouched; comments use `{##` and `##}`, so shell’s `${#…}`
+# does too. Blocks keep Jinja’s `{% … %}`.
 
 _min_copier_version: "9.4.0"
 _subdirectory: template
@@ -26,7 +26,7 @@ _envops:
   keep_trailing_newline: true
 
 # Starter files: written only when missing, so applying the template to an
-# existing repository, or updating from it, never replaces the project's own
+# existing repository, or updating from it, never replaces the project’s own
 # code or documents. Everything else (the caller workflows, the bootstrap,
 # the settings script, `.gitattributes` and `.clang-format`) follows the
 # template on `copier update`.

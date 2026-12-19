@@ -1,5 +1,5 @@
-# This repository's own workflow. The rendered projects' workflows are
-# templates (`template/.github/workflows/*.jinja`), which Dependabot can't
+# This repository’s own workflow. The rendered projects’ workflows are
+# templates (`template/.github/workflows/*.jinja`), which Dependabot can’t
 # read; they call lucenaWorkflows by its major tag, so they rarely need it.
 version: 2
 updates:

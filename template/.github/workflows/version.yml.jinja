@@ -3,12 +3,12 @@
 # “version.yml”
 #
 # Bumps the version in `{= version_file =}` when a pull request is merged into
-# `{= main_branch =}`, with lucenaWorkflows' `bump-version.yml`: the patch
+# `{= main_branch =}`, with lucenaWorkflows’ `bump-version.yml`: the patch
 # number, unless the pull request is labeled `version:major`, `version:minor`
 # or `version:none`, or changes only documentation. It runs on pushes to
 # `{= main_branch =}` and bumps only a push that merged a pull request:
 # direct pushes, and its own bump and release commits, are left alone. (It
-# doesn't use `pull_request_target`, which GitHub blocks on public
+# doesn’t use `pull_request_target`, which GitHub blocks on public
 # repositories by default.) Run it by hand to bump a merge whose bump failed.
 # It pushes as the release App (secrets `RELEASE_APP_CLIENT_ID` and
 # `RELEASE_APP_PRIVATE_KEY`).

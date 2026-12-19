@@ -4,7 +4,7 @@
 #
 # Continuous integration for `{= main_branch =}` and release tags.
 {% if kind != 'none' %}
-# Runs the build-and-test matrix (lucenaWorkflows' `cmake-matrix.yml`)
+# Runs the build-and-test matrix (lucenaWorkflows’ `cmake-matrix.yml`)
 {% if kind == 'header-only' %}
 # and makes the one distributable package, which is the same for every
 # platform,
@@ -20,7 +20,7 @@
 {% endif %}
 #
 # A push that changes only documentation (`.github/docs-only.txt`) skips the
-# matrix, and so does a merge that `version.yml` will bump: the bump commit's
+# matrix, and so does a merge that `version.yml` will bump: the bump commit’s
 # run tests the same tree a minute later. `CI Result` is the one check to
 # require. Run the workflow by hand (`workflow_dispatch`) to force everything.
 
