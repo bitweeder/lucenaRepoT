@@ -72,6 +72,7 @@ if [ "${named}" = "false" ]; then
 fi
 {% endif %}
 {% if description %}
+# shellcheck disable=SC2016 # the description is literal text
 args+=(--description '{= description | replace("'", "'\\''") =}')
 {% endif %}
 {% if docs %}

@@ -6,8 +6,8 @@
 
 	{= description =}
 
-	The build uses lucenaWorkflows' CMake modules, fetched by
-	`cmake/LucenaBootstrap.cmake`; each module's header documents it.
+	The build uses lucenaWorkflows’ CMake modules, fetched by
+	`cmake/LucenaBootstrap.cmake`; each module’s header documents it.
 
 #]]
 
@@ -88,7 +88,7 @@ target_compile_features ({= project_name =} PUBLIC $<$<NOT:${LUCENA_MSVC_FRONTEN
 target_compile_features ({= project_name =} PUBLIC cxx_std_{= cxx_standard =})
 {% endif %}
 {% else %}
-#	The application's code lives in a library, so the tests can link it.
+#	The application’s code lives in a library, so the tests can link it.
 add_library ({= project_name =}Core STATIC src/{= prefix =}Core.cpp)
 target_include_directories ({= project_name =}Core PUBLIC ${PROJECT_SOURCE_DIR}/src)
 

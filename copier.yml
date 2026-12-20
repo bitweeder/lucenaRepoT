@@ -131,7 +131,6 @@ develop_branches:
   type: bool
   help: "Run CI on branches named develop… or <name>/develop…"
   default: true
-  when: "{= kind != 'none' =}"
 
 main_branch:
   type: str

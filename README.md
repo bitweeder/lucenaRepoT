@@ -72,7 +72,7 @@ When run, Copier will request metadata from the user about the repo, which is th
 
 For every kind:
 - **`.github/workflows/`:**
-  - `main.yml`: CI on the main branch and tags, and a draft release on a tag
+  - `main.yml`: CI on the main branch and tags (lint, and the matrix for the C++ kinds), and a draft release on a tag
   - `version.yml`: version bumps on merge
   - `release.yml`: cutting a release
   - `visibility.yml`: an issue saying to apply the settings again when the repository is made public
@@ -91,7 +91,7 @@ Each rendered project passes its own tests, `format-dry`, and the check that con
 
 ## Developing the template
 
-Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
+Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows and scripts, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
 
 Release by tagging `main` (`git tag -a vX.Y.Z`); `copier update` offers projects the newest tag.
 

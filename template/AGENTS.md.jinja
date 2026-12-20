@@ -27,12 +27,12 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 {% endif %}
 ## CI
 
-- `main.yml` runs on `{= main_branch =}` and `v*` tags{% if kind != 'none' %}: the build-and-test matrix ({= platforms | join(', ') =}){% endif %}, and on a tag a draft release{% if kind != 'none' %} with the packages{% endif %}.
-{% if kind != 'none' and develop_branches %}
-- `develop.yml` runs the matrix on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
+- `main.yml` runs on `{= main_branch =}` and `v*` tags: lint (actionlint and shellcheck){% if kind != 'none' %}, the build-and-test matrix ({= platforms | join(', ') =}){% endif %}, and on a tag a draft release{% if kind != 'none' %} with the packages{% endif %}.
+{% if develop_branches %}
+- `develop.yml` runs lint{% if kind != 'none' %} and the matrix{% endif %} on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
 {% endif %}
 - `version.yml` bumps the version when a pull request merges (labels `version:major`, `version:minor`, `version:none`); `release.yml`, run by hand, sets the version and tags the release. Both push as the release GitHub App.
-- Changes that only touch the paths in `.github/docs-only.txt` skip the matrix and don’t bump the version.
+- Changes that only touch the paths in `.github/docs-only.txt` skip {% if kind != 'none' %}the matrix and {% endif %}lint and don’t bump the version.
 - `CI Result` is the one check the branch ruleset requires.
 {% if docs %}
 - `docs.yml` publishes the Doxygen docs to GitHub Pages.
