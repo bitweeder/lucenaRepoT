@@ -38,17 +38,17 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
 
 **On GitHub, once the repository exists:**
 1. Install the release GitHub App on the repository (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md) for creating it).
-2. Run `tools/settings/apply.sh --dry-run`, then again without `--dry-run` after validating the output. It reads the repository's visibility and the owner's plan and sets up only what GitHub offers there (marked below), saying what it skips:
+2. Run `tools/settings/apply.sh --dry-run`, then again without `--dry-run` after validating the output. It reads the repository’s visibility and the owner’s plan and sets up only what GitHub offers there (marked below), saying what it skips:
    - the `version:*` labels
    - the standard rulesets: **Merge Hygiene** (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), **No force pushes or deletions** (nobody bypasses it), and **Release Tags** on `v*`. *Private: only with GitHub Pro, Team or Enterprise.*
    - when docs are on, Pages, with its URL `https://<owner>.github.io/<project_name>` as the website. *Private: skipped, because the site would be public; `--private-pages` publishes it anyway (paid plans only). The docs are still built in CI and uploaded as an artifact.*
    - the description (the `description` answer)
-   - the settings every Lucena project shares: head branches deleted once merged; no wiki or Projects; Dependabot alerts and security updates; secret scanning with push protection (*private: only in an organization with GitHub Secret Protection*); and a read-only `GITHUB_TOKEN` by default that can't approve pull requests (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#public-and-private-repositories) for the full table and the options that turn each off)
-   - with `--secret`, the App's secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`
+   - the settings every Lucena project shares: head branches deleted once merged; no wiki or Projects; Dependabot alerts and security updates; secret scanning with push protection (*private: only in an organization with GitHub Secret Protection*); and a read-only `GITHUB_TOKEN` by default that can’t approve pull requests (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#public-and-private-repositories) for the full table and the options that turn each off)
+   - with `--secret`, the App’s secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`
 3. Remove any classic branch protection the rulesets replace.
 4. Leave “Require actions to be pinned to a full-length commit SHA” off in **Settings → Actions → General**: the rendered workflows run the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) GitHub Actions at its `v2` tag (see its [README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md)).
 
-**Changing visibility:** run `tools/settings/apply.sh --visibility public` (or `private`), which asks, makes the change, and applies what fits the new visibility: going public adds the rulesets, Pages and secret scanning a private repository went without; going private unpublishes the Pages site. Changing it in GitHub's settings works too: then run `tools/settings/apply.sh` again. `visibility.yml` opens an issue as a reminder when the repository is made public; nothing can notice a change to private. See [Changing visibility](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#changing-visibility).
+**Changing visibility:** run `tools/settings/apply.sh --visibility public` (or `private`), which asks, makes the change, and applies what fits the new visibility: going public adds the rulesets, Pages and secret scanning a private repository went without; going private unpublishes the Pages site. Changing it in GitHub’s settings works too: then run `tools/settings/apply.sh` again. `visibility.yml` opens an issue as a reminder when the repository is made public; nothing can notice a change to private. See [Changing visibility](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#changing-visibility).
 
 ## Configuration
 
@@ -72,7 +72,7 @@ When run, Copier will request metadata from the user about the repo, which is th
 
 For every kind:
 - **`.github/workflows/`:**
-  - `main.yml`: CI on the main branch and tags, and a draft release on a tag
+  - `main.yml`: CI on the main branch and tags (lint, and the matrix for the C++ kinds), and a draft release on a tag
   - `version.yml`: version bumps on merge
   - `release.yml`: cutting a release
   - `visibility.yml`: an issue saying to apply the settings again when the repository is made public
@@ -91,7 +91,7 @@ Each rendered project passes its own tests, `format-dry`, and the check that con
 
 ## Developing the template
 
-Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
+Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows and scripts, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
 
 Release by tagging `main` (`git tag -a vX.Y.Z`); `copier update` offers projects the newest tag.
 

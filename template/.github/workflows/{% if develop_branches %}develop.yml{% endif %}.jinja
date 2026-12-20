@@ -4,20 +4,30 @@
 #
 # Validation for feature branches before they merge into `{= main_branch =}`:
 # every push to a branch whose name starts with `develop`, optionally after
-# one prefix such as a user name (`{= owner =}/develop-feature`), runs the
-# build-and-test matrix. It publishes nothing but failing tests' logs. Other
+# one prefix such as a user name (`{= owner =}/develop-feature`), lints the
+{% if kind != 'none' %}
+# workflows and the `*.sh` scripts (lucenaWorkflows’ `lint.yml`)
+# and runs the build-and-test matrix. It publishes nothing but failing
+# tests’ logs. Other branches run no CI.
+#
+# A branch that differs from `{= main_branch =}` only in documentation skips
+# lint and the matrix. `CI Result` is the one check to require. Run the
+# workflow by hand (`workflow_dispatch`) to force everything.
+{% else %}
+# workflows and the `*.sh` scripts (lucenaWorkflows’ `lint.yml`). Other
 # branches run no CI.
 #
 # A branch that differs from `{= main_branch =}` only in documentation skips
-# the matrix. `CI Result` is the one check to require. Run the workflow by
-# hand (`workflow_dispatch`) to force the matrix.
+# lint. `CI Result` is the one check to require. Run the workflow by hand
+# (`workflow_dispatch`) to force everything.
+{% endif %}
 
 name: Develop
 
 on:
   push:
     branches:
-      # GitHub matches against the whole name, and `*` doesn't match `/`, so
+      # GitHub matches against the whole name, and `*` doesn’t match `/`, so
       # the prefix is a single segment.
       - "develop**"
       - "*/develop**"
@@ -26,7 +36,7 @@ on:
 permissions:
   contents: read
 
-# A new push to a branch cancels that branch's run still in progress.
+# A new push to a branch cancels that branch’s run still in progress.
 concurrency:
   group: develop-${{ github.ref }}
   cancel-in-progress: true
@@ -40,17 +50,24 @@ jobs:
     with:
       main-branch: {= main_branch =}
 
+  lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@{= workflows_ref =}
+{% if kind != 'none' %}
+
   build:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     uses: bitweeder/lucenaWorkflows/.github/workflows/cmake-matrix.yml@{= workflows_ref =}
     with:
       entries: "{= platforms | join(',') =}"
+{% endif %}
 
   result:
     name: CI Result
     if: always()
-    needs: [changes, build]
+    needs: [changes, lint{% if kind != 'none' %}, build{% endif %}]
     runs-on: ubuntu-latest
 
     steps:

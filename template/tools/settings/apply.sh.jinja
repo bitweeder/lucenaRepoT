@@ -4,30 +4,30 @@
 # “tools/settings/apply.sh”
 # Copyright © {= copyright_year =} {= copyright_holder =}
 #
-# Applies this repository's GitHub settings with lucenaWorkflows'
-# `tools/settings/apply-settings.sh`; see that script's header for what it
+# Applies this repository’s GitHub settings with lucenaWorkflows’
+# `tools/settings/apply-settings.sh`; see that script’s header for what it
 # does and for every option. Besides its standard rulesets and shared
-# repository settings, this passes the repository's description{% if docs %},
+# repository settings, this passes the repository’s description{% if docs %},
 # and turns on Pages with its URL as the website{% endif %}.
 #
-# What applies depends on the visibility and the owner's plan, which the
+# What applies depends on the visibility and the owner’s plan, which the
 # script reads each time: a private repository gets no Pages site (it would
 # be public; `--private-pages` publishes it anyway), and on the Free plan no
 # rulesets, and never secret scanning in a personal account. To make the
 # repository public or private, run this with `--visibility public` or
 # `--visibility private`, which changes it and then applies what fits.
 # Extra arguments are passed on. Run it by hand
-# from this repository once it's on GitHub, as an administrator, with
-# `--dry-run` first. It's idempotent.
+# from this repository once it’s on GitHub, as an administrator, with
+# `--dry-run` first. It’s idempotent.
 #
-# The release workflows need the App's credentials as secrets, e.g.:
+# The release workflows need the App’s credentials as secrets, e.g.:
 #
 #   tools/settings/apply.sh --secret RELEASE_APP_CLIENT_ID=<client-id> \
 #     --secret RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem
 #
-# The rulesets let the release App bypass them; it's named below by its
+# The rulesets let the release App bypass them; it’s named below by its
 # numeric App ID (on its settings page), which never changes. A private App
-# usually can't be looked up by slug with `gh`'s own login. An `--app-id` or
+# usually can’t be looked up by slug with `gh`’s own login. An `--app-id` or
 # `--app-slug` argument overrides it.
 #
 # The script is downloaded at lucenaWorkflows {= workflows_ref =} (override with
@@ -72,6 +72,7 @@ if [ "${named}" = "false" ]; then
 fi
 {% endif %}
 {% if description %}
+# shellcheck disable=SC2016 # the description is literal text
 args+=(--description '{= description | replace("'", "'\\''") =}')
 {% endif %}
 {% if docs %}

@@ -5,9 +5,9 @@
 # Cuts a release, run by hand from the Actions tab: with a version, sets
 # `{= main_branch =}` to it and commits; without one, releases the current
 # version. Either way it tags the commit `v<version>`, which starts
-# `main.yml`'s release build. Try `dry_run` first. Cut releases here, not by
+# `main.yml`’s release build. Try `dry_run` first. Cut releases here, not by
 # tagging by hand: the tag ruleset lets only the release App create `v*`
-# tags, and `main.yml` fails a tag that doesn't match the source's version.
+# tags, and `main.yml` fails a tag that doesn’t match the source’s version.
 
 name: Release
 
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, X.Y.Z or X.Y.Z.T; empty releases {= main_branch =}'s current version"
+        description: "Version to release, X.Y.Z or X.Y.Z.T; empty releases {= main_branch =}’s current version"
         required: false
         default: ""
         type: string

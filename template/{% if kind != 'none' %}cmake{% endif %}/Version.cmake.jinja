@@ -4,11 +4,11 @@
     “Version.cmake”
     Copyright © {= copyright_year =} {= copyright_holder =}
 
-	The project's version, included by `CMakeLists.txt` before `project()`.
+	The project’s version, included by `CMakeLists.txt` before `project()`.
 	CI keeps it current: `.github/workflows/version.yml` bumps it when a pull
 	request is merged, and `release.yml` sets it for a release. Both go
-	through lucenaWorkflows' `LucenaSetVersion.cmake`, which rewrites the
-	`PROJECT_VERSION_*` lines below; keep each on one line, in this form. Don't
+	through lucenaWorkflows’ `LucenaSetVersion.cmake`, which rewrites the
+	`PROJECT_VERSION_*` lines below; keep each on one line, in this form. Don’t
 	change it in a pull request. To change it locally, after a configure:
 
 		cmake -DLUCENA_VERSION_FILE=cmake/Version.cmake -DLUCENA_BUMP=patch \

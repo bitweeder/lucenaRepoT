@@ -3,8 +3,8 @@
 # “docs.yml”
 #
 # Rebuilds the Doxygen docs and publishes them to GitHub Pages whenever a push
-# to `{= main_branch =}` changes what they're built from. The repository's
-# Pages source must be "GitHub Actions" (`tools/settings/apply.sh` sets it).
+# to `{= main_branch =}` changes what they’re built from. The repository’s
+# Pages source must be “GitHub Actions” (`tools/settings/apply.sh` sets it).
 # Run it by hand to rebuild anyway.
 
 name: Docs
@@ -28,7 +28,7 @@ on:
 
 permissions: {}
 
-# Only one deployment at a time; don't cancel one that's already running.
+# Only one deployment at a time; don’t cancel one that’s already running.
 concurrency:
   group: pages
   cancel-in-progress: false

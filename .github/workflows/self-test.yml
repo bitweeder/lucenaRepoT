@@ -7,11 +7,11 @@
 # This file is distributed under the University of Illinois Open Source
 # License. See LICENSE.md for details.
 #
-# The template's own CI: renders it with Copier for each kind, with the
-# defaults, lints the rendered workflows (actionlint), and for the C++ kinds
-# configures, builds, tests and packs the result against lucenaWorkflows
-# (the version the template names), checking that configuring leaves the
-# rendered tree as committed. `Template Result` is the check to require.
+# The template’s own CI: renders it with Copier for each kind, with the
+# defaults, lints the rendered workflows and scripts (actionlint and
+# shellcheck), and for the C++ kinds configures, builds, tests and packs the
+# result against lucenaWorkflows (the version the template names), checking
+# that configuring leaves the rendered tree as committed. `Template Result` is the check to require.
 
 name: Self Test
 
@@ -63,14 +63,14 @@ jobs:
         git add -A
         git -c user.name=ci -c user.email=ci@example.com commit -qm rendered
 
-    - name: Lint Workflows
+    - name: Lint Workflows and Scripts
       shell: bash
       run: |
         set -euo pipefail
         go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
         cd "${RUNNER_TEMP}/out"
         "$(go env GOPATH)/bin/actionlint" -color
-        bash -n tools/settings/apply.sh
+        git ls-files -z '*.sh' | xargs -0 -r shellcheck
 
     - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v2
       if: matrix.kind != 'none'
