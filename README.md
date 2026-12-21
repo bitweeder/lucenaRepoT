@@ -23,16 +23,17 @@ copier copy gh:bitweeder/lucenaRepoT .
 git status && git diff
 ```
 
-Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
+Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `.claude/CLAUDE.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
 - the caller workflows
 - `cmake/LucenaBootstrap.cmake`
 - `tools/settings/apply.sh`
+- `tools/copier-update.sh`
 - `.gitattributes`
 - `.clang-format`
 
 An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its [kind](#kind) is the reference (one can be rendered into a scratch directory). See [lucenaBAL](https://github.com/bitweeder/lucenaBAL) for a project that adopted [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) by hand.
 
-**Later template changes:** `copier update` in the project merges them into its template-owned files, using the answers in `.copier-answers.yml`. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v2` tag. Moving to a new lucenaWorkflows major version does: `workflows_ref` is a recorded answer, so a project made with `v1` changes it with `copier update --data workflows_ref=v2`.
+**Later template changes:** `tools/copier-update.sh` in the project runs `copier update`, which merges them into its template-owned files, using the answers in `tools/.copier-answers.yml` (or `.copier-answers.yml` at the root, in a project set up before they moved). Copier itself reads only the root file unless it’s given `--answers-file`, which the script passes; its other arguments go to `copier update`. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v2` tag. Moving to a new lucenaWorkflows major version does: `workflows_ref` is a recorded answer, so a project made with `v1` changes it with `tools/copier-update.sh --data workflows_ref=v2`.
 
 **Community files:** the template ships no code of conduct or contributing guide. GitHub serves the account-wide defaults from [`bitweeder/.github`](https://github.com/bitweeder/.github) to every repository without its own; add one to the project only to override them.
 
@@ -52,7 +53,7 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
 
 ## Configuration
 
-When run, Copier will request metadata from the user about the repo, which is then stored in `.copier-answers.yml` and informs how the template is configured, both on initial installation and subsequent updates.
+When run, Copier will request metadata from the user about the repo, which is then stored in `tools/.copier-answers.yml` and informs how the template is configured, both on initial installation and subsequent updates.
 
 | Metadata | Meaning |
 |---|---|
@@ -79,7 +80,9 @@ For every kind:
   - `develop.yml` and `docs.yml`, when chosen
 - **`.github/`:** `docs-only.txt`, which lists the files whose changes skip the tests and the version bump, and `dependabot.yml`.
 - **`tools/settings/apply.sh`:** applies the repository’s GitHub settings.
-- **Repository files:** README, AGENTS.md, LICENSE.md, `.gitignore` and `.gitattributes`.
+- **`tools/copier-update.sh`:** runs `copier update` with the project’s answers file.
+- **`tools/.copier-answers.yml`:** Copier’s record of the answers.
+- **Repository files:** README, AGENTS.md, `.claude/CLAUDE.md` (which loads AGENTS.md), LICENSE.md, `.gitignore` and `.gitattributes`.
 
 The C++ kinds also get:
 - **`CMakeLists.txt`:** uses [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) for the project defaults, the generated version header, install rules and packages, the format targets, [GoogleTest](https://github.com/google/googletest) and the install test.

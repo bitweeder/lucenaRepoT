@@ -59,6 +59,9 @@ jobs:
         if grep -rn -E '\{=|=\}|\{%|%\}' . ; then
           echo "::error::Unrendered template delimiters"; exit 1
         fi
+        if [ ! -f tools/.copier-answers.yml ] || [ -e .copier-answers.yml ]; then
+          echo "::error::The answers file isn't at tools/.copier-answers.yml alone"; exit 1
+        fi
         git init -q -b main
         git add -A
         git -c user.name=ci -c user.email=ci@example.com commit -qm rendered

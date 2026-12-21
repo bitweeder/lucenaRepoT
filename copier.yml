@@ -14,7 +14,10 @@
 _min_copier_version: "9.4.0"
 _subdirectory: template
 _templates_suffix: .jinja
-_answers_file: .copier-answers.yml
+# Kept out of the project root. `copier update` doesn’t read this setting to
+# find the answers, only `--answers-file` or the root default, so projects
+# update with `tools/copier-update.sh`, which passes the one that exists.
+_answers_file: tools/.copier-answers.yml
 
 _envops:
   variable_start_string: "{="
@@ -28,11 +31,12 @@ _envops:
 # Starter files: written only when missing, so applying the template to an
 # existing repository, or updating from it, never replaces the project’s own
 # code or documents. Everything else (the caller workflows, the bootstrap,
-# the settings script, `.gitattributes` and `.clang-format`) follows the
-# template on `copier update`.
+# the settings and update scripts, `.gitattributes` and `.clang-format`)
+# follows the template on `copier update`.
 _skip_if_exists:
   - README.md
   - AGENTS.md
+  - .claude/CLAUDE.md
   - LICENSE.md
   - .gitignore
   - CMakeLists.txt
