@@ -18,8 +18,13 @@
 # This project has no build; on a `v*` tag it creates a draft release, which
 # the maintainer reviews and publishes.
 {% endif %}
+{% if hadolint %}
+# It also lints the workflows, the `*.sh` scripts and the Dockerfiles
+# (lucenaWorkflows’ `lint.yml`).
+{% else %}
 # It also lints the workflows and the `*.sh` scripts (lucenaWorkflows’
 # `lint.yml`).
+{% endif %}
 #
 {% if kind != 'none' %}
 # A push that changes only documentation (`.github/docs-only.txt`) skips the
@@ -66,6 +71,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@{= workflows_ref =}
+{% if hadolint %}
+    with:
+      hadolint: true
+{% endif %}
 {% if kind != 'none' %}
 
   build:
