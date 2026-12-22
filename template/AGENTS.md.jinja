@@ -27,7 +27,7 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 {% endif %}
 ## CI
 
-- `main.yml` runs on `{= main_branch =}` and `v*` tags: lint (actionlint and shellcheck){% if kind != 'none' %}, the build-and-test matrix ({= platforms | join(', ') =}){% endif %}, and on a tag a draft release{% if kind != 'none' %} with the packages{% endif %}.
+- `main.yml` runs on `{= main_branch =}` and `v*` tags: lint (actionlint{% if hadolint %}, shellcheck and hadolint{% else %} and shellcheck{% endif %}){% if kind != 'none' %}, the build-and-test matrix ({= platforms | join(', ') =}){% endif %}, and on a tag a draft release{% if kind != 'none' %} with the packages{% endif %}.
 {% if develop_branches %}
 - `develop.yml` runs lint{% if kind != 'none' %} and the matrix{% endif %} on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
 {% endif %}

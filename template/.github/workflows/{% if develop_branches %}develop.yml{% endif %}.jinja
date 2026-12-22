@@ -6,7 +6,12 @@
 # every push to a branch whose name starts with `develop`, optionally after
 # one prefix such as a user name (`{= owner =}/develop-feature`), lints the
 {% if kind != 'none' %}
+{% if hadolint %}
+# workflows, the `*.sh` scripts and the Dockerfiles (lucenaWorkflows’
+# `lint.yml`)
+{% else %}
 # workflows and the `*.sh` scripts (lucenaWorkflows’ `lint.yml`)
+{% endif %}
 # and runs the build-and-test matrix. It publishes nothing but failing
 # tests’ logs. Other branches run no CI.
 #
@@ -14,8 +19,13 @@
 # lint and the matrix. `CI Result` is the one check to require. Run the
 # workflow by hand (`workflow_dispatch`) to force everything.
 {% else %}
+{% if hadolint %}
+# workflows, the `*.sh` scripts and the Dockerfiles (lucenaWorkflows’
+# `lint.yml`). Other branches run no CI.
+{% else %}
 # workflows and the `*.sh` scripts (lucenaWorkflows’ `lint.yml`). Other
 # branches run no CI.
+{% endif %}
 #
 # A branch that differs from `{= main_branch =}` only in documentation skips
 # lint. `CI Result` is the one check to require. Run the workflow by hand
@@ -54,6 +64,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@{= workflows_ref =}
+{% if hadolint %}
+    with:
+      hadolint: true
+{% endif %}
 {% if kind != 'none' %}
 
   build:

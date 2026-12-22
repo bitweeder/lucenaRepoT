@@ -136,6 +136,11 @@ develop_branches:
   help: "Run CI on branches named develop… or <name>/develop…"
   default: true
 
+hadolint:
+  type: bool
+  help: "Lint the project's Dockerfiles with hadolint"
+  default: false
+
 main_branch:
   type: str
   help: "The branch pull requests merge into"
