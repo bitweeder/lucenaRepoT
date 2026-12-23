@@ -1,5 +1,5 @@
 ---
-# {= project_name =}
+# {= project_long_name =}
 # “develop.yml”
 #
 # Validation for feature branches before they merge into `{= main_branch =}`:
@@ -76,6 +76,14 @@ jobs:
     uses: bitweeder/lucenaWorkflows/.github/workflows/cmake-matrix.yml@{= workflows_ref =}
     with:
       entries: "{= platforms | join(',') =}"
+{% if ci_develop_configure_args %}
+      configure-args: |
+        {= ci_develop_configure_args | trim | indent(8) =}
+{% endif %}
+{% if ci_extra_targets %}
+      extra-targets: |
+        {= ci_extra_targets | trim | indent(8) =}
+{% endif %}
 {% endif %}
 
   result:
