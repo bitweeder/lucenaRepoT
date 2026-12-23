@@ -177,10 +177,33 @@ jobs:
         elif grep -rn 'check-format' .github/workflows; then
           echo "::error::check-format was rendered"; exit 1
         fi
-        # The two workflows must agree, or a merge is deferred but never bumped.
+        # Skipping tested merges is the default only when develop branches use
+        # the same configure options as `main` (`changed` never does, or has none).
+        if [ "${ANSWERS}" = "default" ]; then
+          grep -qx '      branch-workflow: .github/workflows/develop.yml' .github/workflows/main.yml
+        elif grep -n 'branch-workflow' .github/workflows/main.yml; then
+          echo "::error::Tested merges are skipped, though develop may test less"; exit 1
+        fi
+        # So `develop.yml` must do all that `main.yml` does.
+        if [ -e .github/workflows/develop.yml ]; then
+          tests_of() {
+            awk '/^  [a-z]+:$/ { job = $1 }
+              /^      [a-z-]+:/ { skip = ($1 == "configure-args:") }
+              (job == "lint:" || job == "build:") && !skip && !/^ *(#|$)/' ".github/workflows/$1.yml"
+          }
+          grep -q 'uses: ' <<<"$(tests_of main)"
+          diff <(tests_of main) <(tests_of develop)
+        fi
+        # The workflows must agree, or a merge is deferred but never bumped.
         bump="$([ "${ANSWERS}" = "changed" ] && echo patch || echo none)"
         grep -qx "      default-bump: ${bump}" .github/workflows/main.yml
         grep -qx "      default-bump: ${bump}" .github/workflows/version.yml
+        grep -qx '      tag-labeled: true' .github/workflows/main.yml
+        grep -qx '      tag-labeled: true' .github/workflows/version.yml
+        if [ -e .github/workflows/docs.yml ]; then
+          grep -qx "      default-bump: ${bump}" .github/workflows/docs.yml
+          grep -qx '      tag-labeled: true' .github/workflows/docs.yml
+        fi
         git init -q -b main
         git add -A
         git -c user.name=ci -c user.email=ci@example.com commit -qm rendered

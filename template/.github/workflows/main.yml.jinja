@@ -29,6 +29,12 @@
 # maintainer reviews and publishes{% if kind != 'none' %}, from that run’s packages{% endif %}. It tests
 # the commit only if no run on `{= main_branch =}` has.
 #
+{% if develop_branches and ci_skip_tested_merges %}
+# A merge that isn’t released, or the version bump after it, is skipped when
+# its files already passed on the pull request’s branch (`develop.yml`), so
+# that has to test at least what this does.
+#
+{% endif %}
 {% if kind != 'none' %}
 # A push that changes only documentation (`.github/docs-only.txt`) skips the
 # matrix and lint, and so does a merge that `version.yml` will bump: the bump
@@ -74,8 +80,12 @@ jobs:
     with:
       main-branch: {= main_branch =}
       default-bump: {= default_bump =}
+      tag-labeled: true
       reuse-main-run: true
       version-file: {= version_file =}
+{% if develop_branches and ci_skip_tested_merges %}
+      branch-workflow: .github/workflows/develop.yml
+{% endif %}
 {% if kind == 'none' %}
       packages: false
 {% endif %}

@@ -32,12 +32,15 @@ Don’t configure two build directories at the same time: both write that header
 - `main.yml` runs on `{= main_branch =}` and `v*` tags: lint (actionlint{% if hadolint %}, shellcheck and hadolint{% else %} and shellcheck{% endif %}){% if kind != 'none' %}, the build-and-test matrix ({= platforms | join(', ') =}){% endif %}, and on a tag a draft release{% if kind != 'none' %} with the packages{% endif %}.
 {% if develop_branches %}
 - `develop.yml` runs lint{% if kind != 'none' %} and the matrix{% endif %} on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
+{% if ci_skip_tested_merges %}
+- An unreleased merge, or the version bump after it, skips them on `{= main_branch =}` when the same files already passed on its develop branch, so `develop.yml` has to test at least what `main.yml` does.
+{% endif %}
 {% endif %}
 - `version.yml` bumps the version when a pull request labeled `version:major`, `version:minor` or `version:patch` merges, and `main.yml` tags that commit and drafts a release once its tests pass. Without a label, {% if default_bump == 'none' %}nothing changes{% else %}only the {= default_bump =} number goes up{% endif %}. The labels publish, so only the maintainer adds them. `release.yml`, run by hand, sets the version and releases it the same way. They push as the release GitHub App.
 - Changes that only touch the paths in `.github/docs-only.txt` skip {% if kind != 'none' %}the matrix and {% endif %}lint{% if default_bump != 'none' %} and, without a label, don’t bump the version{% endif %}.
 - `CI Result` is the one check the branch ruleset requires.
 {% if docs %}
-- `docs.yml` publishes the Doxygen docs to GitHub Pages.
+- `docs.yml` publishes the Doxygen docs to GitHub Pages; a merge that will be bumped is left to its bump commit.
 {% endif %}
 - Repository settings (labels, rulesets{% if docs %}, Pages{% endif %}, secrets) come from `tools/settings/apply.sh`, which the maintainer runs by hand.
 
