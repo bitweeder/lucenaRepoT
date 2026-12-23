@@ -61,7 +61,7 @@ _message_after_copy: |
     3. On GitHub: install the release App on the repository, then run
        `tools/settings/apply.sh --dry-run`, and without `--dry-run` once it
        looks right. See its header for the secrets it can set.
-  Later template changes: `copier update`.
+  Later template changes: `tools/copier-update.sh`.
 
 project_name:
   type: str

@@ -25,6 +25,7 @@ git status && git diff
 
 Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `.claude/CLAUDE.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
 - the caller workflows
+- `.github/dependabot.yml`
 - `cmake/LucenaBootstrap.cmake`
 - `tools/settings/apply.sh`
 - `tools/copier-update.sh`
@@ -95,7 +96,7 @@ Each rendered project passes its own tests, `format-dry`, and the check that con
 
 ## Developing the template
 
-Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, lints the workflows and scripts, and builds, tests and packs the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
+Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, with the default answers and with others, lints the workflows and scripts (this repository’s own too), and builds, tests, packs and runs `format-dry` on the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
 
 Release by tagging `main` (`git tag -a vX.Y.Z`); `copier update` offers projects the newest tag.
 

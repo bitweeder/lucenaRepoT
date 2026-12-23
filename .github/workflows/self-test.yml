@@ -7,11 +7,15 @@
 # This file is distributed under the University of Illinois Open Source
 # License. See LICENSE.md for details.
 #
-# The template’s own CI: renders it with Copier for each kind, with the
-# defaults, lints the rendered workflows and scripts (actionlint and
-# shellcheck), and for the C++ kinds configures, builds, tests and packs the
-# result against lucenaWorkflows (the version the template names), checking
-# that configuring leaves the rendered tree as committed. `Template Result` is the check to require.
+# The template’s own CI: lints this repository’s workflow and script, and
+# renders the template with Copier for each kind, once with the defaults and
+# once with other answers (`changed`, in the Render step; give a new question
+# a value there that differs from its default). It lints the rendered
+# workflows and scripts (actionlint and shellcheck), and for the C++ kinds
+# configures, builds, tests, packs and checks the formatting of the result
+# against lucenaWorkflows (the version the template names), checking that
+# configuring leaves the rendered tree as committed. `Template Result` is the
+# check to require.
 
 name: Self Test
 
@@ -30,13 +34,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # This repository’s own files; the rendered ones are linted below.
+  lint:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@v2
+
   render:
-    name: Render ${{ matrix.kind }}
+    name: Render ${{ matrix.kind }} (${{ matrix.answers }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         kind: [header-only, library, app, none]
+        answers: [default, changed]
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -46,13 +55,43 @@ jobs:
     - name: Render
       env:
         KIND: ${{ matrix.kind }}
+        ANSWERS: ${{ matrix.answers }}
       shell: bash
       run: |
         set -euo pipefail
-        pipx run 'copier~=9.4' copy --defaults --vcs-ref HEAD \
-          --data project_name=lucenaFoo \
-          --data "description=A rendered test project" \
-          --data "kind=${KIND}" \
+        data=(--data "kind=${KIND}")
+        if [ "${ANSWERS}" = "default" ]; then
+          data+=(
+            --data project_name=lucenaFoo
+            --data "description=A rendered test project"
+          )
+        else
+          # A name that sorts before `gtest` changes the test’s include order,
+          # and the apostrophe tests the quoting in `tools/settings/apply.sh`.
+          data+=(
+            --data project_name=fooBar
+            --data "description=The template's other answers"
+            --data hadolint=true
+            --data develop_branches=false
+            --data release_app_id=
+          )
+          case "${KIND}" in
+            header-only | library)
+              data+=(--data docs=false --data platform_macros=true) ;;
+            app)
+              data+=(--data docs=true) ;;
+          esac
+          if [ "${KIND}" = "none" ]; then
+            data+=(--data license=proprietary)
+          else
+            data+=(
+              --data license=mit
+              --data cxx_standard=23
+              --data "platforms=[msvc]"
+            )
+          fi
+        fi
+        pipx run 'copier~=9.4' copy --defaults --vcs-ref HEAD "${data[@]}" \
           . "${RUNNER_TEMP}/out"
         cd "${RUNNER_TEMP}/out"
         find . -type f -not -path './.git/*' | sort
@@ -78,13 +117,24 @@ jobs:
     - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v2
       if: matrix.kind != 'none'
 
+    # Pinned to the LLVM version that the shipped `.clang-format` is written
+    # for; update them together. The runner’s own versions change with its image.
+    - name: Install clang-format
+      if: matrix.kind != 'none'
+      shell: bash
+      run: |
+        set -euo pipefail
+        pipx install 'clang-format==22.1.8'
+        echo "CLANG_FORMAT_EXE=$(pipx environment --value PIPX_BIN_DIR)/clang-format" >> "${GITHUB_ENV}"
+
     - name: Build and Test
       if: matrix.kind != 'none'
       shell: bash
       run: |
         set -euo pipefail
         cd "${RUNNER_TEMP}/out"
-        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+          -DCLANG_FORMAT_EXE="${CLANG_FORMAT_EXE}"
         if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
           git diff
           echo "::error::Configuring changed the rendered files"; exit 1
@@ -93,10 +143,17 @@ jobs:
         ctest --test-dir build -C Release --output-on-failure --no-tests=error
         (cd build && cpack -C Release)
 
+    - name: Check Formatting
+      if: matrix.kind != 'none'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cmake --build "${RUNNER_TEMP}/out/build" --target format-dry
+
   result:
     name: Template Result
     if: always()
-    needs: [render]
+    needs: [lint, render]
     runs-on: ubuntu-latest
 
     steps:
