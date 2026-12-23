@@ -178,6 +178,26 @@ jobs:
         ctest --test-dir build -C Release --output-on-failure --no-tests=error
         (cd build && cpack -C Release)
 
+    # `v2` moves to each release, and CMake alone never refetches a tag it has.
+    - name: Check That a Moved Tag Is Noticed
+      if: matrix.kind == 'header-only' && matrix.answers == 'default'
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "${RUNNER_TEMP}/out"
+        modules=build/_deps/lucenaworkflows-src
+        current="$(git -C "${modules}" rev-parse HEAD)"
+        git -C "${modules}" fetch -q --depth 1 origin tag v2.0.0
+        git -C "${modules}" tag -f v2 'v2.0.0^{}'
+        git -C "${modules}" checkout -q --detach v2
+        if [ "$(git -C "${modules}" rev-parse HEAD)" = "${current}" ]; then
+          echo "::error::The modules didn't go back to v2.0.0"; exit 1
+        fi
+        cmake -S . -B build
+        if [ "$(git -C "${modules}" rev-parse HEAD)" != "${current}" ]; then
+          echo "::error::Configuring kept the old lucenaWorkflows modules"; exit 1
+        fi
+
     - name: Check Formatting
       if: matrix.kind != 'none'
       shell: bash
