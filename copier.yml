@@ -223,6 +223,18 @@ ci_consumer_args:
   default: ""
   when: "{= kind in ['header-only', 'library'] =}"
 
+ci_skip_tested_merges:
+  type: bool
+  help: >-
+    When a merge isn't released, skip CI on the main branch if its files
+    already passed on the pull request's develop branch. Say yes only if CI on
+    develop branches tests at least what it does on the main branch (the
+    default is yes when both have the same configure options), and no if the
+    code depends on its exact version number, which only the main branch's CI
+    would test right away
+  default: "{= (ci_main_configure_args or '') | trim == (ci_develop_configure_args or '') | trim =}"
+  when: "{= develop_branches =}"
+
 ci_check_format:
   type: bool
   help: >-
