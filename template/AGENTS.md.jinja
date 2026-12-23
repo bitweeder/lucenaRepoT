@@ -6,7 +6,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 {= project_name =}: {= description =}
 
-The repository was set up from the [lucenaRepoT](https://github.com/bitweeder/lucenaRepoT) Copier template (answers in `tools/.copier-answers.yml`). Its CI{% if kind != 'none' %} and CMake modules come{% else %} comes{% endif %} from [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) at `{= workflows_ref =}`. The files in `.github/workflows/`{% if kind != 'none' %}, `cmake/LucenaBootstrap.cmake`{% endif %}, `tools/settings/apply.sh` and `tools/copier-update.sh` follow the template, so change them there and run `tools/copier-update.sh` (which runs `copier update` with the answers file), not by hand.
+The repository was set up from the [lucenaRepoT](https://github.com/bitweeder/lucenaRepoT) Copier template (answers in `tools/.copier-answers.yml`). Its CI{% if kind != 'none' %} and CMake modules come{% else %} comes{% endif %} from [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) at `{= workflows_ref =}`. The files in `.github/workflows/`{% if kind != 'none' %}, `cmake/LucenaBootstrap.cmake`{% endif %}, `tools/settings/apply.sh`, {% if check_pins %}`tools/check-pins.sh`, {% endif %}`tools/copier-update.sh` and `.shellcheckrc` follow the template, so change them there and run `tools/copier-update.sh` (which runs `copier update` with the answers file), not by hand.
 
 {% if kind != 'none' %}
 ## Commands
@@ -24,6 +24,8 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 
 `{= version_header =}` is generated from `cmake/{= prefix =}Version.hpp.in` on every configure, and tracked for consumers that don’t use CMake; don’t edit it. The version is in `cmake/Version.cmake`, which CI maintains: don’t change it in a pull request.
 
+Don’t configure two build directories at the same time: both write that header into the source tree.
+
 {% endif %}
 ## CI
 
@@ -31,8 +33,8 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 {% if develop_branches %}
 - `develop.yml` runs lint{% if kind != 'none' %} and the matrix{% endif %} on branches named `develop…` or `<name>/develop…`. Other branches run no CI.
 {% endif %}
-- `version.yml` bumps the version when a pull request merges (labels `version:major`, `version:minor`, `version:none`); `release.yml`, run by hand, sets the version and tags the release. Both push as the release GitHub App.
-- Changes that only touch the paths in `.github/docs-only.txt` skip {% if kind != 'none' %}the matrix and {% endif %}lint and don’t bump the version.
+- `version.yml` bumps the version when a pull request labeled `version:major`, `version:minor` or `version:patch` merges, and `main.yml` tags that commit and drafts a release once its tests pass. Without a label, {% if default_bump == 'none' %}nothing changes{% else %}only the {= default_bump =} number goes up{% endif %}. The labels publish, so only the maintainer adds them. `release.yml`, run by hand, sets the version and releases it the same way. They push as the release GitHub App.
+- Changes that only touch the paths in `.github/docs-only.txt` skip {% if kind != 'none' %}the matrix and {% endif %}lint{% if default_bump != 'none' %} and, without a label, don’t bump the version{% endif %}.
 - `CI Result` is the one check the branch ruleset requires.
 {% if docs %}
 - `docs.yml` publishes the Doxygen docs to GitHub Pages.
@@ -43,6 +45,6 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 
 - Never make a git commit on your own, even when a task seems finished: leave every change uncommitted in the working tree for the maintainer to review.
 {% if kind != 'none' %}
-- Style comes from `.clang-format`.
-- Sources are UTF-8, so MSVC-style front ends need `/utf-8`; `{= macro_prefix =}_BASE_OPTIONS` (root `CMakeLists.txt`) has it, with the base warnings. Give each new target that builds code those options and `lucena_target_defaults`.
+- Style comes from `.clang-format`{% if ci_check_format and 'linux' in platforms %}, and CI fails when a file doesn’t follow it: run `format` before you finish{% endif %}.
+- Sources are UTF-8, so MSVC-style front ends need `/utf-8`; `LUCENA_BASE_OPTIONS` has it, with the base warnings. Give each new target that builds code those options and `lucena_target_defaults`.
 {% endif %}

@@ -22,9 +22,11 @@
 {% if docs %}
 .github/workflows/docs.yml
 {% endif %}
+{% if not ci_check_format %}
 
-# CI never runs `format-dry`.
+# CI doesn’t run `format-dry`.
 .clang-format
+{% endif %}
 {% endif %}
 {% if docs %}
 

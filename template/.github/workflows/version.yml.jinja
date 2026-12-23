@@ -3,10 +3,18 @@
 # “version.yml”
 #
 # Bumps the version in `{= version_file =}` when a pull request is merged into
-# `{= main_branch =}`, with lucenaWorkflows’ `bump-version.yml`: the patch
-# number, unless the pull request is labeled `version:major`, `version:minor`
-# or `version:none`, or changes only documentation. It runs on pushes to
-# `{= main_branch =}` and bumps only a push that merged a pull request:
+# `{= main_branch =}`, with lucenaWorkflows’ `bump-version.yml`. A label chooses
+# the part and asks for a release: `version:major`, `version:minor` or
+# `version:patch`. `main.yml` then tags the bump commit once its tests pass,
+# and drafts the release. `version:none` leaves the version alone.
+{% if default_bump == 'none' %}
+# So does having no label.
+{% else %}
+# Without a label, the {= default_bump =} number goes up and nothing is released,
+# unless the pull request changes only documentation.
+{% endif %}
+#
+# It runs on pushes to `{= main_branch =}` and bumps only a push that merged a pull request:
 # direct pushes, and its own bump and release commits, are left alone. (It
 # doesn’t use `pull_request_target`, which GitHub blocks on public
 # repositories by default.) Run it by hand to bump a merge whose bump failed.
@@ -49,6 +57,8 @@ jobs:
       version-file: {= version_file =}
       main-branch: {= main_branch =}
       bump: ${{ inputs.bump }}
+      default-bump: {= default_bump =}
+      tag-labeled: true
     secrets:
       app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

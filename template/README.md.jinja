@@ -38,7 +38,7 @@ Each [release](https://github.com/{= owner =}/{= project_name =}/releases) inclu
 {% endif %}
 ## Versioning
 
-We use [SemVer](https://semver.org/). The version is kept in `{= version_file =}`{% if kind != 'none' %} (and the generated `{= version_header =}`){% endif %}, and CI keeps it current: merging a pull request into `{= main_branch =}` bumps the patch number, or the minor or major number with a `version:minor` or `version:major` label (`version:none` skips it, as does a change only to documentation). Releases are cut with the manual **Release** workflow, which sets the version, tags the commit and starts the build of the draft release.
+We use [SemVer](https://semver.org/). The version is kept in `{= version_file =}`{% if kind != 'none' %} (and the generated `{= version_header =}`){% endif %}, and CI keeps it current: merging a pull request labeled `version:major`, `version:minor` or `version:patch` into `{= main_branch =}` raises that number and, once CI passes, tags the commit and drafts a release. Without a label, {% if default_bump == 'none' %}the version stays as it is{% else %}only the {= default_bump =} number goes up, with no release (`version:none` skips that, as does a change only to documentation){% endif %}. The manual **Release** workflow releases a version of your choice the same way.
 
 ## License
 

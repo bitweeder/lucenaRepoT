@@ -23,13 +23,15 @@ copier copy gh:bitweeder/lucenaRepoT .
 git status && git diff
 ```
 
-Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `.claude/CLAUDE.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, `CMakePresets.json`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
+Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `.claude/CLAUDE.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, `CMakePresets.json`, the version file, `.github/docs-only.txt`, `tools/pins.conf`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
 - the caller workflows
 - `.github/dependabot.yml`
 - `cmake/LucenaBootstrap.cmake`
 - `tools/settings/apply.sh`
 - `tools/copier-update.sh`
+- `tools/check-pins.sh`, when chosen
 - `.gitattributes`
+- `.shellcheckrc`
 - `.clang-format`
 
 An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its [kind](#kind) is the reference (one can be rendered into a scratch directory). See [lucenaBAL](https://github.com/bitweeder/lucenaBAL) for an existing project that adopted the template: its template-owned files are exactly what its answers render, and its own files show the shared modules in a larger build.
@@ -41,7 +43,7 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
 **On GitHub, once the repository exists:**
 1. Install the release GitHub App on the repository (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md) for creating it).
 2. Run `tools/settings/apply.sh --dry-run`, then again without `--dry-run` after validating the output. It reads the repository’s visibility and the owner’s plan and sets up only what GitHub offers there (marked below), saying what it skips:
-   - the `version:*` labels
+   - the [`version:*` labels](#version-labels)
    - the standard rulesets: **Merge Hygiene** (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), **No force pushes or deletions** (nobody bypasses it), and **Release Tags** on `v*`. *Private: only with GitHub Pro, Team or Enterprise.*
    - when docs are on, Pages, with its URL `https://<owner>.github.io/<project_name>` as the website. *Private: skipped, because the site would be public; `--private-pages` publishes it anyway (paid plans only). The docs are still built in CI and uploaded as an artifact.*
    - the description (the `description` answer)
@@ -67,11 +69,26 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
 | `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages. |
 | `develop_branches` | Run CI on `develop…` and `<name>/develop…` branches. |
+| `default_bump` | What merging a pull request without a version label does: nothing (`none`, the default), or raise the patch number without releasing it (`patch`, which lucenaBAL uses). See [Version labels](#version-labels). |
 | `ci_main_configure_args`, `ci_develop_configure_args`, `ci_extra_targets`, `ci_consumer_args` | Extra options for the CI build of a C++ project, usually all empty; see [CI options](#ci-options). |
+| `ci_check_format` | Fail CI when a C++ file isn’t formatted as `.clang-format` says: it runs `format-dry` on the Ubuntu entry, with the clang-format version the style is written for. On by default; without the Ubuntu platform nothing checks it. Needs lucenaWorkflows v2.3.0 or later. |
+| `check_pins` | Add `tools/check-pins.sh`, which reports new releases of the tools a project pins, from the list in `tools/pins.conf`: versions written in a workflow or script, or ones it records for a build to read, with checksums. [docker-claude](https://github.com/bitweeder/docker-claude) uses it to keep an image’s tools current. Off by default. |
 | `hadolint` | Lint the project’s Dockerfiles with [hadolint](https://github.com/hadolint/hadolint), which reads its `.hadolint.yaml`. Needs lucenaWorkflows v2.1.0 or later. |
 | `main_branch`, `copyright_holder`, `copyright_year`, `license` | As named; the license is NCSA, MIT or proprietary. |
 | `release_app_id` | The release App’s numeric App ID, from its settings page (default `6029695`, the `lucena-release` App shared by Lucena projects), written into the settings script. (It’s the ID rather than the slug because a private App usually can’t be looked up by slug with `gh`’s own login.) |
 | `workflows_ref` | The [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) version to call (`v2`). |
+
+### Version labels
+
+A label on a pull request decides what merging it does to the version:
+
+| Label | On merge |
+|---|---|
+| `version:major`, `version:minor`, `version:patch` | Raises that number. Once CI passes on the main branch, tags the commit `v<version>` and drafts a release with generated notes and the packages. |
+| `version:none` | Nothing. |
+| none of them | What `default_bump` says. |
+
+If CI fails, there’s no tag; the next labeled pull request gets the next version. Any other `v*` tag pushed to a commit on the main branch, by `git` or by the **Release** workflow, drafts a release too. All of this needs lucenaWorkflows v2.3.0 or later, the release App, and its two secrets.
 
 ### CI options
 
@@ -107,19 +124,20 @@ ci_consumer_args: -DLBAL_EXPECTED_API=X11
 
 For every kind:
 - **`.github/workflows/`:**
-  - `main.yml`: CI on the main branch and tags (lint, and the matrix for the C++ kinds), and a draft release on a tag
-  - `version.yml`: version bumps on merge
-  - `release.yml`: cutting a release
+  - `main.yml`: CI on the main branch and tags (lint, and the matrix for the C++ kinds), the tag for a release once they pass, and a draft release on a tag
+  - `version.yml`: version bumps on merge, by [label](#version-labels)
+  - `release.yml`: releasing a version by hand
   - `visibility.yml`: an issue saying to apply the settings again when the repository is made public
   - `develop.yml` and `docs.yml`, when chosen
 - **`.github/`:** `docs-only.txt`, which lists the files whose changes skip the tests and the version bump, and `dependabot.yml`.
 - **`tools/settings/apply.sh`:** applies the repository’s GitHub settings.
 - **`tools/copier-update.sh`:** runs `copier update` with the project’s answers file.
 - **`tools/.copier-answers.yml`:** Copier’s record of the answers.
-- **Repository files:** README, AGENTS.md, `.claude/CLAUDE.md` (which loads AGENTS.md), LICENSE.md, `.gitignore` and `.gitattributes`.
+- **`tools/check-pins.sh` and `tools/pins.conf`,** when chosen: the check for new tool releases, and the list of tools.
+- **Repository files:** README, AGENTS.md, `.claude/CLAUDE.md` (which loads AGENTS.md), LICENSE.md, `.gitignore`, `.gitattributes`, and `.shellcheckrc` (which lets shellcheck follow sourced scripts).
 
 The C++ kinds also get:
-- **`CMakeLists.txt`:** uses [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) for the project defaults, the compiler settings Lucena projects share (`LucenaFlagDefaults` and `LucenaTargetDefaults`), the generated version header, install rules and packages, the format targets, [GoogleTest](https://github.com/google/googletest) and the install test.
+- **`CMakeLists.txt`:** uses [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) for the project defaults, the compiler settings Lucena projects share (`LucenaFlagDefaults` and `LucenaTargetDefaults`), the generated version header, install rules and packages, the format targets, the file list for Xcode, [GoogleTest](https://github.com/google/googletest) and the install test.
 - **`CMakePresets.json`:** `xcode` presets, which generate an Xcode project with those settings (`cmake --workflow --preset xcode-debug`).
 - **`cmake/`:** `LucenaBootstrap.cmake` (fetches those modules), `Version.cmake` and the version header’s template.
 - **Starter code and tests:** placeholder code, a [GoogleTest](https://github.com/google/googletest) test, and—for libraries—a `find_package` consumer in `tests/install/`.
@@ -131,7 +149,7 @@ Each rendered project passes its own tests, `format-dry`, and the check that con
 
 Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, with the default answers and with others, lints the workflows and scripts (this repository’s own too), and builds, tests, packs and runs `format-dry` on the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
 
-Release by tagging `main` (`git tag -a vX.Y.Z`); `copier update` offers projects the newest tag.
+To release, label a pull request `version:major`, `version:minor` or `version:patch`: once it’s merged and `Self Test` passes, the commit is tagged and a release drafted. Without a label nothing is released. Tagging `main` by hand (`git tag -a vX.Y.Z`) drafts one too. Either way, `copier update` offers projects the newest tag right away, published or not.
 
 ## License
 

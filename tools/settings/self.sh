@@ -14,9 +14,14 @@
 #
 #   - The standard rulesets (see lucenaWorkflows’ `apply-settings.sh`), with
 #     `Template Result` as `main`’s check: signed commits and pull requests,
-#     which an admin can bypass, and no force pushes or deletions at all. No
-#     version labels: releases are tagged by hand (`git tag -a vX.Y.Z`), and
-#     Copier offers the newest tag to `copier update`.
+#     which an admin can bypass, and no force pushes or deletions at all.
+#   - The `version:*` labels. Merging a pull request labeled `version:major`,
+#     `version:minor` or `version:patch` tags it once `Self Test` passes, and
+#     Copier offers the newest tag to `copier update`. It needs the release App
+#     on this repository, with Contents read and write, and its
+#     credentials (`--secret RELEASE_APP_CLIENT_ID=<client-id>` and `--secret
+#     RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem`). The App needn’t bypass
+#     the rulesets, since it pushes only tags.
 #   - `v*` tags can’t be moved or deleted, except by administrators; anyone
 #     with write access can create one.
 #
@@ -37,7 +42,6 @@ else
 fi
 
 bash "${script}" \
-	--no-labels \
 	--no-app \
 	--check "Template Result" \
 	--no-tag-creation \
