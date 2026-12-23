@@ -1,6 +1,6 @@
 #[[#############################################################################
 
-    {= project_name =}
+    {= project_long_name =}
     “tests/CMakeLists.txt”
     Copyright © {= copyright_year =} {= copyright_holder =}
 
@@ -22,8 +22,8 @@ target_link_libraries (
 		GTest::gtest_main
 )
 
-#	Sources are UTF-8; without this, MSVC reads them in the system code page.
-target_compile_options ({= prefix =}Test PRIVATE $<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:/utf-8>)
+target_compile_options ({= prefix =}Test PRIVATE ${{= macro_prefix =}_BASE_OPTIONS})
+lucena_target_defaults ({= prefix =}Test)
 
 gtest_discover_tests ({= prefix =}Test)
 {% if kind != 'app' %}

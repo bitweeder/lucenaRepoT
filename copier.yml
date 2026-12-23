@@ -11,7 +11,7 @@
 # pass through untouched; comments use `{##` and `##}`, so shell’s `${#…}`
 # does too. Blocks keep Jinja’s `{% … %}`.
 
-_min_copier_version: "9.4.0"
+_min_copier_version: "9.6.0"
 _subdirectory: template
 _templates_suffix: .jinja
 # Kept out of the project root. `copier update` doesn’t read this setting to
@@ -29,8 +29,7 @@ _envops:
   keep_trailing_newline: true
 
 # Starter files: written only when missing, so applying the template to an
-# existing repository, or updating from it, never replaces the project’s own
-# code or documents. Everything else (the caller workflows, the bootstrap,
+# existing repository never replaces the project’s own code or documents. Everything else (the caller workflows, the bootstrap,
 # the settings and update scripts, `.gitattributes` and `.clang-format`)
 # follows the template on `copier update`.
 _skip_if_exists:
@@ -40,6 +39,7 @@ _skip_if_exists:
   - LICENSE.md
   - .gitignore
   - CMakeLists.txt
+  - CMakePresets.json
   - VERSION
   - cmake/Version.cmake
   - "cmake/*Version.hpp.in"
@@ -48,6 +48,28 @@ _skip_if_exists:
   - "src/**"
   - "tests/**"
   - "docs/**"
+
+# `copier update` recreates a missing `_skip_if_exists` file, even one the
+# project deleted on purpose, so updates leave the starters out altogether.
+# Keep this list the same as the one above (`_copier_operation` needs Copier
+# 9.6). `copier recopy` still writes the
+# missing ones, e.g. after turning on `docs`.
+_exclude:
+  - "{% if _copier_operation == 'update' %}README.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}AGENTS.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}.claude/CLAUDE.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}LICENSE.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}.gitignore{% endif %}"
+  - "{% if _copier_operation == 'update' %}CMakeLists.txt{% endif %}"
+  - "{% if _copier_operation == 'update' %}CMakePresets.json{% endif %}"
+  - "{% if _copier_operation == 'update' %}VERSION{% endif %}"
+  - "{% if _copier_operation == 'update' %}cmake/Version.cmake{% endif %}"
+  - "{% if _copier_operation == 'update' %}cmake/*Version.hpp.in{% endif %}"
+  - "{% if _copier_operation == 'update' %}.github/docs-only.txt{% endif %}"
+  - "{% if _copier_operation == 'update' %}include/**{% endif %}"
+  - "{% if _copier_operation == 'update' %}src/**{% endif %}"
+  - "{% if _copier_operation == 'update' %}tests/**{% endif %}"
+  - "{% if _copier_operation == 'update' %}docs/**{% endif %}"
 
 _message_after_copy: |
   {= project_name =} is set up. Next:
@@ -70,6 +92,12 @@ project_name:
     {% if not project_name or ' ' in project_name or '/' in project_name %}
     Use a name without spaces or slashes
     {% endif %}
+
+project_long_name:
+  type: str
+  help: "The project's full name, on the first line of every source file's header comment (e.g. Lucena Foo Library); usually the same as its name"
+  default: "{= project_name =}"
+  validator: "{% if not project_long_name or '\n' in project_long_name %}Use a name on one line{% endif %}"
 
 description:
   type: str
@@ -135,6 +163,51 @@ develop_branches:
   type: bool
   help: "Run CI on branches named develop… or <name>/develop…"
   default: true
+
+# For CI only: they don't affect a local build. Each is passed to an input of
+# lucenaWorkflows' `cmake-matrix.yml`; see "CI options" in README.md.
+
+ci_main_configure_args:
+  type: str
+  multiline: true
+  help: >-
+    Extra CMake configure options for CI on the main branch and release tags,
+    one per line; usually empty. Use it to turn on tests that are off by
+    default, e.g. -DLFOO_BUILD_SLOW_TESTS=ON
+  default: ""
+  when: "{= kind != 'none' =}"
+
+ci_develop_configure_args:
+  type: str
+  multiline: true
+  help: >-
+    Extra CMake configure options for CI on develop branches, one per line;
+    usually empty. Develop branches can test more or less than the main branch
+    does, e.g. -DLFOO_TEST_STANDARDS=20;23;26
+  default: ""
+  when: "{= kind != 'none' and develop_branches =}"
+
+ci_extra_targets:
+  type: str
+  multiline: true
+  help: >-
+    CMake targets for CI to build after the tests have run, one per line;
+    usually empty. For targets left out of the default build
+    (EXCLUDE_FROM_ALL), where a failure should fail CI without stopping the
+    tests, e.g. lfooCompileChecks
+  default: ""
+  when: "{= kind != 'none' =}"
+
+ci_consumer_args:
+  type: str
+  multiline: true
+  help: >-
+    Extra CMake configure options for tests/install, the small project CI
+    builds against the finished package to check that find_package works, one
+    per line; usually empty. Use it to pass a value the consumer should
+    verify, e.g. -DLFOO_EXPECTED_API=X11
+  default: ""
+  when: "{= kind in ['header-only', 'library'] =}"
 
 hadolint:
   type: bool

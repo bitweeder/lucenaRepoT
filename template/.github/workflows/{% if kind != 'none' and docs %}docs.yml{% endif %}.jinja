@@ -1,5 +1,5 @@
 ---
-# {= project_name =}
+# {= project_long_name =}
 # “docs.yml”
 #
 # Rebuilds the Doxygen docs and publishes them to GitHub Pages whenever a push
@@ -20,6 +20,7 @@ on:
       - "include/**"
 {% endif %}
       - "docs/**"
+      - "examples/**"
       - "README.md"
       - "CMakeLists.txt"
       - "cmake/**"

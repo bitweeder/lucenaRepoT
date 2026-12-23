@@ -60,6 +60,10 @@ jobs:
       run: |
         set -euo pipefail
         data=(--data "kind=${KIND}")
+        # A CMake list, and a GitHub expression, which must reach the rendered
+        # workflow as written (it's split here so GitHub doesn't evaluate it).
+        expression='$'"{{ vars.FOOB_STANDARDS || 'latest' }}"
+        configure_args="-DFOOB_LIST=17;20;23"$'\n'"-DFOOB_STANDARDS=${expression}"
         if [ "${ANSWERS}" = "default" ]; then
           data+=(
             --data project_name=lucenaFoo
@@ -70,17 +74,27 @@ jobs:
           # and the apostrophe tests the quoting in `tools/settings/apply.sh`.
           data+=(
             --data project_name=fooBar
+            --data "project_long_name=Foo Bar Library"
             --data "description=The template's other answers"
             --data hadolint=true
-            --data develop_branches=false
             --data release_app_id=
           )
           case "${KIND}" in
             header-only | library)
-              data+=(--data docs=false --data platform_macros=true) ;;
+              data+=(
+                --data docs=false
+                --data platform_macros=true
+                --data ci_consumer_args=-DFOOB_CHECK_CONSUMER=ON
+              ) ;;
             app)
               data+=(--data docs=true) ;;
           esac
+          # Kept for one kind, whose develop-only answer needs it.
+          if [ "${KIND}" = "library" ]; then
+            data+=(--data ci_develop_configure_args=-DFOOB_DEVELOP=ON)
+          else
+            data+=(--data develop_branches=false)
+          fi
           if [ "${KIND}" = "none" ]; then
             data+=(--data license=proprietary)
           else
@@ -88,10 +102,12 @@ jobs:
               --data license=mit
               --data cxx_standard=23
               --data "platforms=[msvc]"
+              --data "ci_main_configure_args=${configure_args}"
+              --data "ci_extra_targets=fooBarChecks"
             )
           fi
         fi
-        pipx run 'copier~=9.4' copy --defaults --vcs-ref HEAD "${data[@]}" \
+        pipx run 'copier~=9.6' copy --defaults --vcs-ref HEAD "${data[@]}" \
           . "${RUNNER_TEMP}/out"
         cd "${RUNNER_TEMP}/out"
         find . -type f -not -path './.git/*' | sort
@@ -100,6 +116,25 @@ jobs:
         fi
         if [ ! -f tools/.copier-answers.yml ] || [ -e .copier-answers.yml ]; then
           echo "::error::The answers file isn't at tools/.copier-answers.yml alone"; exit 1
+        fi
+        if [ "${ANSWERS}" = "changed" ]; then
+          # Every header comment names the project by its long name.
+          if grep -rnE '^ *#? *fooBar$' . --include='*.yml' --include='*.sh' \
+              --include='*.cmake' --include='*.?pp' --include='*.in'; then
+            echo "::error::A header has the short name"; exit 1
+          fi
+          grep -qx '# Foo Bar Library' .github/workflows/main.yml
+          if [ "${KIND}" != "none" ]; then
+            grep -qxF -- '        -DFOOB_LIST=17;20;23' .github/workflows/main.yml
+            grep -qxF -- "        -DFOOB_STANDARDS=${expression}" .github/workflows/main.yml
+            grep -qxF -- '        fooBarChecks' .github/workflows/main.yml
+          fi
+          if [ "${KIND}" = "library" ]; then
+            grep -qxF -- '        -DFOOB_DEVELOP=ON' .github/workflows/develop.yml
+          fi
+        elif grep -nE '^ *(configure-args|extra-targets|consumer-args):' \
+            .github/workflows/main.yml; then
+          echo "::error::An empty CI answer was rendered"; exit 1
         fi
         git init -q -b main
         git add -A

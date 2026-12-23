@@ -44,5 +44,5 @@ Offline, or against a local lucenaWorkflows checkout: `-DFETCHCONTENT_SOURCE_DIR
 - Never make a git commit on your own, even when a task seems finished: leave every change uncommitted in the working tree for the maintainer to review.
 {% if kind != 'none' %}
 - Style comes from `.clang-format`.
-- Sources are UTF-8; MSVC test targets pass `/utf-8`.
+- Sources are UTF-8, so MSVC-style front ends need `/utf-8`; `{= macro_prefix =}_BASE_OPTIONS` (root `CMakeLists.txt`) has it, with the base warnings. Give each new target that builds code those options and `lucena_target_defaults`.
 {% endif %}

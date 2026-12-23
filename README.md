@@ -6,7 +6,7 @@ This repo template is Claude-generated from a fully-tested repo. It’s still be
 
 ## Using it
 
-You need Copier 9.4 or later (`pipx install copier`, or `pipx run copier …`).
+You need Copier 9.6 or later (`pipx install copier`, or `pipx run copier …`).
 
 **A new repository:**
 
@@ -23,7 +23,7 @@ copier copy gh:bitweeder/lucenaRepoT .
 git status && git diff
 ```
 
-Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `.claude/CLAUDE.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
+Starter files are written only where they don’t exist, so the project’s own code and documents are left alone: the README, `AGENTS.md`, `.claude/CLAUDE.md`, `LICENSE.md`, `.gitignore`, `CMakeLists.txt`, `CMakePresets.json`, the version file, `.github/docs-only.txt`, and everything under `include/`, `src/`, `tests/` and `docs/`. The rest is the template’s, and Copier asks before replacing any existing file:
 - the caller workflows
 - `.github/dependabot.yml`
 - `cmake/LucenaBootstrap.cmake`
@@ -32,9 +32,9 @@ Starter files are written only where they don’t exist, so the project’s own 
 - `.gitattributes`
 - `.clang-format`
 
-An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its [kind](#kind) is the reference (one can be rendered into a scratch directory). See [lucenaBAL](https://github.com/bitweeder/lucenaBAL) for a project that adopted [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) by hand.
+An existing CMake project then needs its own `CMakeLists.txt` changes; the rendered skeleton for its [kind](#kind) is the reference (one can be rendered into a scratch directory). See [lucenaBAL](https://github.com/bitweeder/lucenaBAL) for an existing project that adopted the template: its template-owned files are exactly what its answers render, and its own files show the shared modules in a larger build.
 
-**Later template changes:** `tools/copier-update.sh` in the project runs `copier update`, which merges them into its template-owned files, using the answers in `tools/.copier-answers.yml` (or `.copier-answers.yml` at the root, in a project set up before they moved). Copier itself reads only the root file unless it’s given `--answers-file`, which the script passes; its other arguments go to `copier update`. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v2` tag. Moving to a new lucenaWorkflows major version does: `workflows_ref` is a recorded answer, so a project made with `v1` changes it with `tools/copier-update.sh --data workflows_ref=v2`.
+**Later template changes:** `tools/copier-update.sh` in the project runs `copier update`, which merges them into its template-owned files, using the answers in `tools/.copier-answers.yml` (or `.copier-answers.yml` at the root, in a project set up before they moved). Copier itself reads only the root file unless it’s given `--answers-file`, which the script passes; its other arguments go to `copier update`. An update never adds, changes or restores a starter file, so one the project deleted stays deleted. To get starters that are missing, such as the `docs/` files after turning on `docs`, or ones a later template version added, run `copier recopy --answers-file tools/.copier-answers.yml` and keep what you want; it also resets the template’s own files to the template’s version. Fixes to the shared workflows and modules don’t need it: they arrive through the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) `v2` tag. Moving to a new lucenaWorkflows major version does: `workflows_ref` is a recorded answer, so a project made with `v1` changes it with `tools/copier-update.sh --data workflows_ref=v2`.
 
 **Community files:** the template ships no code of conduct or contributing guide. GitHub serves the account-wide defaults from [`bitweeder/.github`](https://github.com/bitweeder/.github) to every repository without its own; add one to the project only to override them.
 
@@ -59,6 +59,7 @@ When run, Copier will request metadata from the user about the repo, which is th
 | Metadata | Meaning |
 |---|---|
 | `project_name`, `description`, `owner` | The project’s name (as used in `find_package`), a one-line description, and its GitHub owner. |
+| `project_long_name` | The project’s full name, on the first line of every rendered file’s header comment, e.g. “Lucena Build Abstraction Library” for lucenaBAL. Defaults to `project_name`, which is right for most projects. Everything else (targets, paths, URLs, the README’s title) uses `project_name`. |
 | `prefix`, `macro_prefix` | A short lowercase prefix for file names (`lfooVersion.hpp`) and its uppercase form for macros and CMake options (`LFOO_BUILD_DOCS`). |
 | <a id="kind"></a>`kind` | `header-only`, `library` (compiled), `app`, or `none`: no C++, only versioning (a plain `VERSION` file), releases and rulesets. |
 | `cxx_standard` | The C++ Standard. From C++26 on, MSVC-style front ends get `/std:c++latest`, since MSVC has no later mode. |
@@ -66,10 +67,41 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
 | `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages. |
 | `develop_branches` | Run CI on `develop…` and `<name>/develop…` branches. |
+| `ci_main_configure_args`, `ci_develop_configure_args`, `ci_extra_targets`, `ci_consumer_args` | Extra options for the CI build of a C++ project, usually all empty; see [CI options](#ci-options). |
 | `hadolint` | Lint the project’s Dockerfiles with [hadolint](https://github.com/hadolint/hadolint), which reads its `.hadolint.yaml`. Needs lucenaWorkflows v2.1.0 or later. |
 | `main_branch`, `copyright_holder`, `copyright_year`, `license` | As named; the license is NCSA, MIT or proprietary. |
 | `release_app_id` | The release App’s numeric App ID, from its settings page (default `6029695`, the `lucena-release` App shared by Lucena projects), written into the settings script. (It’s the ID rather than the slug because a private App usually can’t be looked up by slug with `gh`’s own login.) |
 | `workflows_ref` | The [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) version to call (`v2`). |
+
+### CI options
+
+Four optional answers adjust how CI builds a C++ project. They change only the caller workflows, never a local build. Each may hold several lines, one option or target to a line, and an empty one leaves its input out.
+
+| Answer | Use it to | Feeds this `cmake-matrix.yml` input |
+|---|---|---|
+| `ci_main_configure_args` | Pass CMake options when CI runs on the main branch and release tags, e.g. to turn on tests that are off by default: `-DLFOO_BUILD_SLOW_TESTS=ON` | `configure-args`, in `main.yml` |
+| `ci_develop_configure_args` | The same for develop branches, which can test more or less than the main branch does: `-DLFOO_TEST_STANDARDS=20;23;26` | `configure-args`, in `develop.yml` |
+| `ci_extra_targets` | Build targets that aren’t part of the default build (`EXCLUDE_FROM_ALL`) after the tests have run, so a failure there fails CI but doesn’t stop the tests: `lfooCompileChecks` | `extra-targets`, in both |
+| `ci_consumer_args` | Pass CMake options to `tests/install`, the small project CI builds against the finished package to check that `find_package` works, e.g. a value it should verify: `-DLFOO_EXPECTED_API=X11` | `consumer-args`, in `main.yml` |
+
+A line may hold a CMake list (`17;20;23`), which stays one argument, and GitHub expressions such as `${{ vars.NAME }}` reach the workflow as written, so a repository variable can change what CI tests without a commit.
+
+The prompts take several lines, but it’s easier to put them in a file and pass it with `--data-file`; the same option works with `tools/copier-update.sh`. lucenaBAL’s, as an example. Its feature-token tests are off by default. Develop branches run them in four Standard modes, and the main branch in the newest alone unless a repository variable says otherwise:
+
+```yaml
+ci_main_configure_args: |
+  -DLBAL_BUILD_FALSE_POSITIVE_TESTS=ON
+  -DLBAL_FALSE_POSITIVE_TEST_STANDARDS=${{ vars.LBAL_FALSE_POSITIVE_TEST_STANDARDS || 'latest' }}
+  -DLBAL_BUILD_FALSE_NEGATIVE_TESTS=ON
+  -DLBAL_FALSE_NEGATIVE_TEST_STANDARDS=${{ vars.LBAL_FALSE_NEGATIVE_TEST_STANDARDS || 'latest' }}
+ci_develop_configure_args: |
+  -DLBAL_BUILD_FALSE_POSITIVE_TESTS=ON
+  -DLBAL_FALSE_POSITIVE_TEST_STANDARDS=17;20;23;latest
+  -DLBAL_BUILD_FALSE_NEGATIVE_TESTS=ON
+  -DLBAL_FALSE_NEGATIVE_TEST_STANDARDS=17;20;23;latest
+ci_extra_targets: lbalFalsePositiveProbes
+ci_consumer_args: -DLBAL_EXPECTED_API=X11
+```
 
 ## What it writes
 
@@ -87,7 +119,8 @@ For every kind:
 - **Repository files:** README, AGENTS.md, `.claude/CLAUDE.md` (which loads AGENTS.md), LICENSE.md, `.gitignore` and `.gitattributes`.
 
 The C++ kinds also get:
-- **`CMakeLists.txt`:** uses [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) for the project defaults, the generated version header, install rules and packages, the format targets, [GoogleTest](https://github.com/google/googletest) and the install test.
+- **`CMakeLists.txt`:** uses [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) for the project defaults, the compiler settings Lucena projects share (`LucenaFlagDefaults` and `LucenaTargetDefaults`), the generated version header, install rules and packages, the format targets, [GoogleTest](https://github.com/google/googletest) and the install test.
+- **`CMakePresets.json`:** `xcode` presets, which generate an Xcode project with those settings (`cmake --workflow --preset xcode-debug`).
 - **`cmake/`:** `LucenaBootstrap.cmake` (fetches those modules), `Version.cmake` and the version header’s template.
 - **Starter code and tests:** placeholder code, a [GoogleTest](https://github.com/google/googletest) test, and—for libraries—a `find_package` consumer in `tests/install/`.
 - **Formatting:** `.clang-format`, lucenaBAL’s style.
