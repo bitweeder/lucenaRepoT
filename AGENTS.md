@@ -29,4 +29,6 @@ Release lucenaWorkflows first when a change here uses a new module or input: `Se
 
 `Self Test` renders every kind with real Copier, once with the defaults and once with other answers (`changed`, in its Render step), then builds, tests and runs `format-dry` on the C++ ones. When you add a question, give it a value there that differs from its default. Locally, render with `copier copy --vcs-ref HEAD --defaults --data project_name=… --data description=… --data kind=… . <dir>` and, for the C++ kinds, configure with `-DFETCHCONTENT_SOURCE_DIR_LUCENAWORKFLOWS=<lucenaWorkflows checkout>` to test unreleased modules. Keep `--vcs-ref HEAD`: it includes uncommitted changes, while without it Copier renders the newest tag. Check `copier update` from the previous tag by hand when changing `_skip_if_exists`, a computed value, or a file’s path.
 
+To see what a change does to a real project, try the update on scratch clones: clone this repository, copy the working tree over it, commit, and tag the next version; clone lucenaBAL and docker-claude, point `_src_path` in their answers file at that clone, commit, and run `tools/copier-update.sh --defaults`. Only template-owned files should change.
+
 `Self Test` doesn’t run `copier update`, build the docs, or build anywhere but Linux, so check those by hand when a change affects them.
