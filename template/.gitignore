@@ -7,6 +7,9 @@ CMakeUserPresets.json
 /CMakeFiles/
 CMakeCache.txt
 
+# What `tools/check-pins.sh --write` records, where a project uses it
+/tools/.pins.lock*
+
 # Editors and IDEs
 .vscode/
 .vs/

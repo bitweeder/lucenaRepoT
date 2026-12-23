@@ -1,0 +1,32 @@
+---
+# Lucena Repository Template
+# “release.yml”
+# Copyright © 2026 Lucena
+# All Rights Reserved
+#
+# This file is distributed under the University of Illinois Open Source
+# License. See LICENSE.md for details.
+#
+# Drafts this repository’s own release when a full version tag is pushed, by
+# `self-test.yml`’s `tag` job or by hand; the maintainer reviews and publishes
+# it. `copier update` offers projects the tag as soon as it exists.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions: {}
+
+jobs:
+  release:
+    uses: bitweeder/lucenaWorkflows/.github/workflows/draft-release.yml@v2
+    permissions:
+      contents: write
+    with:
+      require-packages: false
+      main-branch: main
+
+...

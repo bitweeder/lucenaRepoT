@@ -15,7 +15,9 @@
 # configures, builds, tests, packs and checks the formatting of the result
 # against lucenaWorkflows (the version the template names), checking that
 # configuring leaves the rendered tree as committed. `Template Result` is the
-# check to require.
+# check to require. On `main`, a passing run then releases a merge labeled
+# `version:major`, `version:minor` or `version:patch`: it tags it, and
+# `release.yml` drafts the release.
 
 name: Self Test
 
@@ -29,14 +31,33 @@ on:
 permissions:
   contents: read
 
+# A new push to a branch cancels its run still in progress. On `main`, every
+# commit has its own group and nothing is cancelled, since the run may tag.
 concurrency:
-  group: self-test-${{ github.ref }}
-  cancel-in-progress: true
+  group: self-test-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # This repository’s own files; the rendered ones are linted below.
   lint:
     uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@v2
+
+  # The template ships an exact copy of the script lucenaWorkflows owns. If
+  # this fails, copy lucenaWorkflows’ over it.
+  copies:
+    name: Shared Copies
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+    - name: Compare check-pins.sh
+      shell: bash
+      run: |
+        set -euo pipefail
+        curl -fsSL --retry 3 -o "${RUNNER_TEMP}/check-pins.sh" \
+          https://raw.githubusercontent.com/bitweeder/lucenaWorkflows/v2/tools/check-pins.sh
+        diff "${RUNNER_TEMP}/check-pins.sh" template/tools/*check-pins.sh*
 
   render:
     name: Render ${{ matrix.kind }} (${{ matrix.answers }})
@@ -77,7 +98,9 @@ jobs:
             --data "project_long_name=Foo Bar Library"
             --data "description=The template's other answers"
             --data hadolint=true
+            --data check_pins=true
             --data release_app_id=
+            --data default_bump=patch
           )
           case "${KIND}" in
             header-only | library)
@@ -104,6 +127,7 @@ jobs:
               --data "platforms=[msvc]"
               --data "ci_main_configure_args=${configure_args}"
               --data "ci_extra_targets=fooBarChecks"
+              --data ci_check_format=false
             )
           fi
         fi
@@ -111,7 +135,9 @@ jobs:
           . "${RUNNER_TEMP}/out"
         cd "${RUNNER_TEMP}/out"
         find . -type f -not -path './.git/*' | sort
-        if grep -rn -E '\{=|=\}|\{%|%\}' . ; then
+        # `check-pins.sh` isn’t rendered, and shell’s `${x#*=}` looks like one;
+        # `copies` compares it.
+        if grep -rn -E '\{=|=\}|\{%|%\}' . --exclude=check-pins.sh ; then
           echo "::error::Unrendered template delimiters"; exit 1
         fi
         if [ ! -f tools/.copier-answers.yml ] || [ -e .copier-answers.yml ]; then
@@ -136,6 +162,25 @@ jobs:
             .github/workflows/main.yml; then
           echo "::error::An empty CI answer was rendered"; exit 1
         fi
+        if [ "${ANSWERS}" = "changed" ]; then
+          # The starter list is empty, which the script reports as an error.
+          pins="$(tools/check-pins.sh 2>&1 || true)"
+          grep -q 'lists no tools' <<<"${pins}"
+          test -f tools/pins.conf
+        elif [ -e tools/check-pins.sh ] || [ -e tools/pins.conf ]; then
+          echo "::error::The pins files were rendered without being asked for"; exit 1
+        fi
+        # On by default, for the C++ kinds, in both callers.
+        if [ "${KIND}" != "none" ] && [ "${ANSWERS}" = "default" ]; then
+          grep -qx '      check-format: true' .github/workflows/main.yml
+          grep -qx '      check-format: true' .github/workflows/develop.yml
+        elif grep -rn 'check-format' .github/workflows; then
+          echo "::error::check-format was rendered"; exit 1
+        fi
+        # The two workflows must agree, or a merge is deferred but never bumped.
+        bump="$([ "${ANSWERS}" = "changed" ] && echo patch || echo none)"
+        grep -qx "      default-bump: ${bump}" .github/workflows/main.yml
+        grep -qx "      default-bump: ${bump}" .github/workflows/version.yml
         git init -q -b main
         git add -A
         git -c user.name=ci -c user.email=ci@example.com commit -qm rendered
@@ -144,7 +189,7 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+        go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
         cd "${RUNNER_TEMP}/out"
         "$(go env GOPATH)/bin/actionlint" -color
         git ls-files -z '*.sh' | xargs -0 -r shellcheck
@@ -208,12 +253,27 @@ jobs:
   result:
     name: Template Result
     if: always()
-    needs: [lint, render]
+    needs: [lint, copies, render]
     runs-on: ubuntu-latest
 
     steps:
     - uses: bitweeder/lucenaWorkflows/actions/ci-result@v2
       with:
         needs: ${{ toJSON(needs) }}
+
+  tag:
+    needs: result
+    if: >-
+      !cancelled() && needs.result.result == 'success'
+      && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: bitweeder/lucenaWorkflows/.github/workflows/tag-merge.yml@v2
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      version-from: tags
+    secrets:
+      app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
 ...

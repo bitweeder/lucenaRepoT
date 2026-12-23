@@ -1,0 +1,9 @@
+# The tools `tools/check-pins.sh` keeps track of, one per line; its header
+# explains the format. For example:
+#
+#   # A version written in a workflow, only reported:
+#   actionlint  github  rhysd/actionlint  pinned=.github/workflows/main.yml:actionlint@
+#
+#   # A version a build script reads from `tools/.pins.lock`, with a checksum,
+#   # recorded by `tools/check-pins.sh --write`:
+#   hadolint    github  hadolint/hadolint  amd64=hadolint-linux-x86_64

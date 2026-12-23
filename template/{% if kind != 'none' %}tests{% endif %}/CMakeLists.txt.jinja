@@ -22,10 +22,10 @@ target_link_libraries (
 		GTest::gtest_main
 )
 
-target_compile_options ({= prefix =}Test PRIVATE ${{= macro_prefix =}_BASE_OPTIONS})
+target_compile_options ({= prefix =}Test PRIVATE ${LUCENA_BASE_OPTIONS})
 lucena_target_defaults ({= prefix =}Test)
 
-gtest_discover_tests ({= prefix =}Test)
+lucena_discover_tests ({= prefix =}Test)
 {% if kind != 'app' %}
 
 #	Installs the build tree, checks that nothing but the package’s own files

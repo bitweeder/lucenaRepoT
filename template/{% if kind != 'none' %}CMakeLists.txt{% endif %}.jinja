@@ -36,18 +36,9 @@ project ("{= project_name =}"
 include (LucenaProject)
 lucena_project_defaults (CXX_STANDARD {= cxx_standard =}{% if msvc_latest %} MSVC_LATEST{% endif %})
 
-#	`lucena_target_defaults`: Lucena’s warnings, hardening, LTO and the like,
-#	called for each target that builds code. These options go with it.
+#	`lucena_target_defaults` and `LUCENA_BASE_OPTIONS`: Lucena’s warnings,
+#	hardening, LTO and the like. Give both to each target that builds code.
 include (LucenaTargetDefaults)
-
-set (
-	{= macro_prefix =}_BASE_OPTIONS
-		#	Sources are UTF-8; without this, MSVC reads them in the system code page.
-		$<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:/utf-8>
-		$<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:/W4>
-		$<$<CXX_COMPILER_FRONTEND_VARIANT:GNU>:-Wall>
-		$<$<CXX_COMPILER_FRONTEND_VARIANT:GNU>:-pedantic>
-)
 
 #	Regenerates `{= version_header =}` when the version changes.
 include (LucenaVersion)
@@ -106,7 +97,7 @@ target_compile_features ({= project_name =} PUBLIC cxx_std_{= cxx_standard =})
 
 #	`NO_LTO`: the package may be linked with another compiler, which couldn’t
 #	read a static library’s LTO objects.
-target_compile_options ({= project_name =} PRIVATE ${{= macro_prefix =}_BASE_OPTIONS})
+target_compile_options ({= project_name =} PRIVATE ${LUCENA_BASE_OPTIONS})
 lucena_target_defaults ({= project_name =} NO_LTO)
 {% else %}
 #	The application’s code lives in a library, so the tests can link it.
@@ -126,7 +117,7 @@ add_executable ({= project_name =} src/main.cpp)
 target_link_libraries ({= project_name =} PRIVATE {= project_name =}Core)
 
 foreach ({= macro_prefix =}_target IN ITEMS {= project_name =}Core {= project_name =})
-	target_compile_options (${{= macro_prefix =}_target} PRIVATE ${{= macro_prefix =}_BASE_OPTIONS})
+	target_compile_options (${{= macro_prefix =}_target} PRIVATE ${LUCENA_BASE_OPTIONS})
 	lucena_target_defaults (${{= macro_prefix =}_target})
 endforeach()
 {% endif %}
@@ -163,6 +154,10 @@ lucena_install_package (
 #[[#############################################################################
     formatting, tests and docs
 #]]
+
+#	Lists the project’s files, headers included, in a generated Xcode project.
+include (LucenaIdeSources)
+lucena_add_ide_sources ({= project_name =}Sources)
 
 include (LucenaFormat)
 lucena_add_format_targets (

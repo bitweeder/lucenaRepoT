@@ -44,6 +44,7 @@ _skip_if_exists:
   - cmake/Version.cmake
   - "cmake/*Version.hpp.in"
   - .github/docs-only.txt
+  - tools/pins.conf
   - "include/**"
   - "src/**"
   - "tests/**"
@@ -66,6 +67,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}cmake/Version.cmake{% endif %}"
   - "{% if _copier_operation == 'update' %}cmake/*Version.hpp.in{% endif %}"
   - "{% if _copier_operation == 'update' %}.github/docs-only.txt{% endif %}"
+  - "{% if _copier_operation == 'update' %}tools/pins.conf{% endif %}"
   - "{% if _copier_operation == 'update' %}include/**{% endif %}"
   - "{% if _copier_operation == 'update' %}src/**{% endif %}"
   - "{% if _copier_operation == 'update' %}tests/**{% endif %}"
@@ -164,6 +166,18 @@ develop_branches:
   help: "Run CI on branches named develop… or <name>/develop…"
   default: true
 
+default_bump:
+  type: str
+  help: >-
+    What merging a pull request without a version label does. With the label
+    version:major, version:minor or version:patch, it raises that part of the
+    version, tags it once CI passes, and drafts a release, whatever you choose
+    here
+  choices:
+    Nothing; the version changes only when a label asks for a release: none
+    Raise the patch number, without a tag or a release: patch
+  default: none
+
 # For CI only: they don't affect a local build. Each is passed to an input of
 # lucenaWorkflows' `cmake-matrix.yml`; see "CI options" in README.md.
 
@@ -209,9 +223,24 @@ ci_consumer_args:
   default: ""
   when: "{= kind in ['header-only', 'library'] =}"
 
+ci_check_format:
+  type: bool
+  help: >-
+    Fail CI when a C++ file isn't formatted as .clang-format says (the
+    format-dry target, on Ubuntu only, so it needs that platform)
+  default: true
+  when: "{= kind != 'none' =}"
+
 hadolint:
   type: bool
   help: "Lint the project's Dockerfiles with hadolint"
+  default: false
+
+check_pins:
+  type: bool
+  help: >-
+    Add tools/check-pins.sh, which reports new releases of the tools the
+    project pins (listed in tools/pins.conf) and can record them for a build
   default: false
 
 main_branch:
