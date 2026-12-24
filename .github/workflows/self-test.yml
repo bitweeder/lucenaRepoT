@@ -73,6 +73,14 @@ jobs:
       with:
         fetch-depth: 0
 
+    # Copier cuts longer lines off; see the comment above the questions.
+    - name: Check the Prompts
+      shell: bash
+      run: |
+        if grep -nE '^  help: >|^  help: ".{77,}"$|^    .{77,}$' copier.yml; then
+          echo "::error::A help text is folded, or has a line over 76 characters"; exit 1
+        fi
+
     - name: Render
       env:
         KIND: ${{ matrix.kind }}
