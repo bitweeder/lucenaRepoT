@@ -255,6 +255,13 @@ check_pins:
     project pins (listed in tools/pins.conf) and can record them for a build
   default: false
 
+dependabot_cargo:
+  type: bool
+  help: >-
+    Have Dependabot update the project's Rust crates, weekly and in one pull
+    request (needs a Cargo.toml at the project's root)
+  default: false
+
 main_branch:
   type: str
   help: "The branch pull requests merge into"

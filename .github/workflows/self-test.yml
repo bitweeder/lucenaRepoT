@@ -99,6 +99,7 @@ jobs:
             --data "description=The template's other answers"
             --data hadolint=true
             --data check_pins=true
+            --data dependabot_cargo=true
             --data release_app_id=
             --data default_bump=patch
           )
@@ -169,6 +170,11 @@ jobs:
           test -f tools/pins.conf
         elif [ -e tools/check-pins.sh ] || [ -e tools/pins.conf ]; then
           echo "::error::The pins files were rendered without being asked for"; exit 1
+        fi
+        if [ "${ANSWERS}" = "changed" ]; then
+          grep -qx -- '- package-ecosystem: "cargo"' .github/dependabot.yml
+        elif grep -n 'cargo' .github/dependabot.yml; then
+          echo "::error::The cargo entry was rendered without being asked for"; exit 1
         fi
         # On by default, for the C++ kinds, in both callers.
         if [ "${KIND}" != "none" ] && [ "${ANSWERS}" = "default" ]; then
