@@ -87,6 +87,12 @@ _message_after_copy: |
        looks right. See its header for the secrets it can set.
   Later template changes: `tools/copier-update.sh`.
 
+# Copier doesn’t wrap `help`, but cuts each line off at the terminal’s width.
+# So write a long one with `|-`, never `>-` (which joins the lines), in lines
+# of at most 76 characters: with the prompt’s 3-column prefix, that fits 80
+# columns. `Self Test` checks it. The bug is questionary’s:
+# https://github.com/tmbo/questionary/issues/398
+
 project_name:
   type: str
   help: "The project's name, as in `find_package` and the repository (e.g. lucenaFoo)"
@@ -97,7 +103,9 @@ project_name:
 
 project_long_name:
   type: str
-  help: "The project's full name, on the first line of every source file's header comment (e.g. Lucena Foo Library); usually the same as its name"
+  help: |-
+    The project's full name, on the first line of every source file's header
+    comment (e.g. Lucena Foo Library); usually the same as its name
   default: "{= project_name =}"
   validator: "{% if not project_long_name or '\n' in project_long_name %}Use a name on one line{% endif %}"
 
@@ -151,7 +159,9 @@ platforms:
 
 platform_macros:
   type: bool
-  help: "Define <MACRO_PREFIX>_TARGET_OS_* and _PACKAGING_API for the target platform, as lucenaBAL does"
+  help: |-
+    Define <MACRO_PREFIX>_TARGET_OS_* and _PACKAGING_API for the target
+    platform, as lucenaBAL does
   default: false
   when: "{= kind in ['header-only', 'library'] =}"
 
@@ -168,7 +178,7 @@ develop_branches:
 
 default_bump:
   type: str
-  help: >-
+  help: |-
     What merging a pull request without a version label does. With the label
     version:major, version:minor or version:patch, it raises that part of the
     version, tags it once CI passes, and drafts a release, whatever you choose
@@ -184,7 +194,7 @@ default_bump:
 ci_main_configure_args:
   type: str
   multiline: true
-  help: >-
+  help: |-
     Extra CMake configure options for CI on the main branch and release tags,
     one per line; usually empty. Use it to turn on tests that are off by
     default, e.g. -DLFOO_BUILD_SLOW_TESTS=ON
@@ -194,7 +204,7 @@ ci_main_configure_args:
 ci_develop_configure_args:
   type: str
   multiline: true
-  help: >-
+  help: |-
     Extra CMake configure options for CI on every branch except the main one,
     one per line; usually empty. They can test more or less than the main
     branch does, e.g. -DLFOO_TEST_STANDARDS=20;23;26
@@ -204,7 +214,7 @@ ci_develop_configure_args:
 ci_extra_targets:
   type: str
   multiline: true
-  help: >-
+  help: |-
     CMake targets for CI to build after the tests have run, one per line;
     usually empty. For targets left out of the default build
     (EXCLUDE_FROM_ALL), where a failure should fail CI without stopping the
@@ -215,7 +225,7 @@ ci_extra_targets:
 ci_consumer_args:
   type: str
   multiline: true
-  help: >-
+  help: |-
     Extra CMake configure options for tests/install, the small project CI
     builds against the finished package to check that find_package works, one
     per line; usually empty. Use it to pass a value the consumer should
@@ -225,19 +235,18 @@ ci_consumer_args:
 
 ci_skip_tested_merges:
   type: bool
-  help: >-
-    When a merge isn't released, skip CI on the main branch if its files
-    already passed on the pull request's branch. Say yes only if CI on other
-    branches tests at least what it does on the main branch (the
-    default is yes when both have the same configure options), and no if the
-    code depends on its exact version number, which only the main branch's CI
-    would test right away
+  help: |-
+    When a merge isn't released, skip CI on the main branch if its files already
+    passed on the pull request's branch. Say yes only if CI on other branches
+    tests at least what it does on the main branch (the default is yes when both
+    have the same configure options), and no if the code depends on its exact
+    version number, which only the main branch's CI would test right away
   default: "{= (ci_main_configure_args or '') | trim == (ci_develop_configure_args or '') | trim =}"
   when: "{= develop_branches =}"
 
 ci_check_format:
   type: bool
-  help: >-
+  help: |-
     Fail CI when a C++ file isn't formatted as .clang-format says (the
     format-dry target, on Ubuntu only, so it needs that platform)
   default: true
@@ -250,14 +259,14 @@ hadolint:
 
 check_pins:
   type: bool
-  help: >-
+  help: |-
     Add tools/check-pins.sh, which reports new releases of the tools the
     project pins (listed in tools/pins.conf) and can record them for a build
   default: false
 
 dependabot_cargo:
   type: bool
-  help: >-
+  help: |-
     Have Dependabot update the project's Rust crates, weekly and in one pull
     request (needs a Cargo.toml at the project's root)
   default: false
@@ -288,7 +297,10 @@ license:
 
 release_app_id:
   type: str
-  help: "The release GitHub App's numeric App ID, from its settings page, for the settings script (default: the shared lucena-release App); empty to fill in later"
+  help: |-
+    The release GitHub App's numeric App ID, from its settings page, for the
+    settings script (default: the shared lucena-release App); empty to fill in
+    later
   default: "6029695"
   validator: "{% if release_app_id and not release_app_id.isdigit() %}The App ID is a number{% endif %}"
 
