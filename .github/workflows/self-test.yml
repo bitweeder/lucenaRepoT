@@ -115,7 +115,10 @@ jobs:
           esac
           # Kept for one kind, whose develop-only answer needs it.
           if [ "${KIND}" = "library" ]; then
-            data+=(--data ci_develop_configure_args=-DFOOB_DEVELOP=ON)
+            data+=(
+              --data ci_develop_configure_args=-DFOOB_DEVELOP=ON
+              --data main_branch=trunk
+            )
           else
             data+=(--data develop_branches=false)
           fi
@@ -183,15 +186,22 @@ jobs:
         elif grep -rn 'check-format' .github/workflows; then
           echo "::error::check-format was rendered"; exit 1
         fi
-        # Skipping tested merges is the default only when develop branches use
+        # Skipping tested merges is the default only when other branches use
         # the same configure options as `main` (`changed` never does, or has none).
         if [ "${ANSWERS}" = "default" ]; then
           grep -qx '      branch-workflow: .github/workflows/develop.yml' .github/workflows/main.yml
         elif grep -n 'branch-workflow' .github/workflows/main.yml; then
           echo "::error::Tested merges are skipped, though develop may test less"; exit 1
         fi
-        # So `develop.yml` must do all that `main.yml` does.
+        # So `develop.yml` must do all that `main.yml` does. It runs on every
+        # branch but the main one.
         if [ -e .github/workflows/develop.yml ]; then
+          main_branch="$([ "${ANSWERS}" = "changed" ] && echo trunk || echo main)"
+          grep -qxF "      - \"${main_branch}\"" \
+            <<<"$(grep -A 1 -x '    branches-ignore:' .github/workflows/develop.yml)"
+          if grep -nE '^ +(branches|tags|tags-ignore):' .github/workflows/develop.yml; then
+            echo "::error::develop.yml skips some branches, or runs on tags"; exit 1
+          fi
           tests_of() {
             awk '/^  [a-z]+:$/ { job = $1 }
               /^      [a-z-]+:/ { skip = ($1 == "configure-args:") }

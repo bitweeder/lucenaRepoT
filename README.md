@@ -68,10 +68,10 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `platforms` | The CI entries: macOS (Xcode), Ubuntu (GCC), Windows (MSVC), Windows (clang-cl). |
 | `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
 | `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages. |
-| `develop_branches` | Run CI on `develop…` and `<name>/develop…` branches. |
+| `develop_branches` | Run CI on every branch except the main one, so any pull request from the repository gets the `CI Result` check the ruleset requires, Dependabot’s included. To push without running it, put `[skip ci]` in the commit message; to exclude more branches, change `develop.yml` in this template. |
 | `default_bump` | What merging a pull request without a version label does: nothing (`none`, the default), or raise the patch number without releasing it (`patch`, which lucenaBAL uses). See [Version labels](#version-labels). |
 | `ci_main_configure_args`, `ci_develop_configure_args`, `ci_extra_targets`, `ci_consumer_args` | Extra options for the CI build of a C++ project, usually all empty; see [CI options](#ci-options). |
-| `ci_skip_tested_merges` | When a merge isn’t released, skip CI on the main branch if its files already passed on the pull request’s develop branch. On by default when `ci_main_configure_args` and `ci_develop_configure_args` are the same; see [Skipping tested merges](#skipping-tested-merges). |
+| `ci_skip_tested_merges` | When a merge isn’t released, skip CI on the main branch if its files already passed on the pull request’s branch. On by default when `ci_main_configure_args` and `ci_develop_configure_args` are the same; see [Skipping tested merges](#skipping-tested-merges). |
 | `ci_check_format` | Fail CI when a C++ file isn’t formatted as `.clang-format` says: it runs `format-dry` on the Ubuntu entry, with the clang-format version the style is written for. On by default; without the Ubuntu platform nothing checks it. Needs lucenaWorkflows v2.3.0 or later. |
 | `check_pins` | Add `tools/check-pins.sh`, which reports new releases of the tools a project pins, from the list in `tools/pins.conf`: versions written in a workflow or script, or ones it records for a build to read, with checksums. [docker-claude](https://github.com/bitweeder/docker-claude) uses it to keep an image’s tools current. Off by default. |
 | `dependabot_cargo` | Have Dependabot update the project’s Rust crates, weekly and in one pull request; it needs a `Cargo.toml` at the root. The template’s CI doesn’t build Rust, so test an update before merging it. Off by default. |
@@ -99,13 +99,13 @@ Four optional answers adjust how CI builds a C++ project. They change only the c
 | Answer | Use it to | Feeds this `cmake-matrix.yml` input |
 |---|---|---|
 | `ci_main_configure_args` | Pass CMake options when CI runs on the main branch and release tags, e.g. to turn on tests that are off by default: `-DLFOO_BUILD_SLOW_TESTS=ON` | `configure-args`, in `main.yml` |
-| `ci_develop_configure_args` | The same for develop branches, which can test more or less than the main branch does: `-DLFOO_TEST_STANDARDS=20;23;26` | `configure-args`, in `develop.yml` |
+| `ci_develop_configure_args` | The same for every other branch, which can test more or less than the main branch does: `-DLFOO_TEST_STANDARDS=20;23;26` | `configure-args`, in `develop.yml` |
 | `ci_extra_targets` | Build targets that aren’t part of the default build (`EXCLUDE_FROM_ALL`) after the tests have run, so a failure there fails CI but doesn’t stop the tests: `lfooCompileChecks` | `extra-targets`, in both |
 | `ci_consumer_args` | Pass CMake options to `tests/install`, the small project CI builds against the finished package to check that `find_package` works, e.g. a value it should verify: `-DLFOO_EXPECTED_API=X11` | `consumer-args`, in both |
 
 A line may hold a CMake list (`17;20;23`), which stays one argument, and GitHub expressions such as `${{ vars.NAME }}` reach the workflow as written, so a repository variable can change what CI tests without a commit.
 
-The prompts take several lines, but it’s easier to put them in a file and pass it with `--data-file`; the same option works with `tools/copier-update.sh`. lucenaBAL’s, as an example. Its feature-token tests are off by default. Develop branches run them in four Standard modes, and the main branch in the newest alone unless a repository variable says otherwise:
+The prompts take several lines, but it’s easier to put them in a file and pass it with `--data-file`; the same option works with `tools/copier-update.sh`. lucenaBAL’s, as an example. Its feature-token tests are off by default. Other branches run them in four Standard modes, and the main branch in the newest alone unless a repository variable says otherwise:
 
 ```yaml
 ci_main_configure_args: |
@@ -125,9 +125,9 @@ ci_skip_tested_merges: true
 
 ### Skipping tested merges
 
-A pull request’s develop branch runs the same CI as the main branch, packages included. With `ci_skip_tested_merges`, the main branch doesn’t repeat it for a merge that isn’t released, or for the version bump after it, when the merged files are identical to what passed on the branch. Everything else still runs: a merge after the main branch had moved on, a direct push, a manual run, and every release before it’s tagged.
+A pull request’s branch runs the same CI as the main branch, packages included. With `ci_skip_tested_merges`, the main branch doesn’t repeat it for a merge that isn’t released, or for the version bump after it, when the merged files are identical to what passed on the branch. Everything else still runs: a merge after the main branch had moved on, a direct push, a manual run, and every release before it’s tagged.
 
-- **Develop has to cover the main branch.** Both use the same platforms, extra targets and packages, so only the configure options can differ. When they do, the answer defaults to no; say yes if the develop options test at least as much, as lucenaBAL’s do. Check again when you change them.
+- **`develop.yml` has to cover the main branch.** Both workflows use the same platforms, extra targets and packages, so only the configure options can differ. When they do, the answer defaults to no; say yes if the develop options test at least as much, as lucenaBAL’s do. Check again when you change them.
 - **The bump’s new version number isn’t compiled right away,** only by the next pull request or release. Answer no if the code depends on its exact version.
 
 It needs lucenaWorkflows v2.4.0 or later.
@@ -140,7 +140,7 @@ For every kind:
   - `version.yml`: version bumps on merge, by [label](#version-labels)
   - `release.yml`: releasing a version by hand
   - `visibility.yml`: an issue saying to apply the settings again when the repository is made public
-  - `develop.yml`, when chosen: the same CI on develop branches
+  - `develop.yml`, when chosen: the same CI on every other branch
   - `docs.yml`, when chosen: publishes the docs, once for a merge and its version bump
 - **`.github/`:** `docs-only.txt`, which lists the files whose changes skip the tests and the version bump, and `dependabot.yml`.
 - **`tools/settings/apply.sh`:** applies the repository’s GitHub settings.

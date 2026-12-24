@@ -163,7 +163,7 @@ docs:
 
 develop_branches:
   type: bool
-  help: "Run CI on branches named develop… or <name>/develop…"
+  help: "Run CI on every branch except the main one, before it merges"
   default: true
 
 default_bump:
@@ -195,9 +195,9 @@ ci_develop_configure_args:
   type: str
   multiline: true
   help: >-
-    Extra CMake configure options for CI on develop branches, one per line;
-    usually empty. Develop branches can test more or less than the main branch
-    does, e.g. -DLFOO_TEST_STANDARDS=20;23;26
+    Extra CMake configure options for CI on every branch except the main one,
+    one per line; usually empty. They can test more or less than the main
+    branch does, e.g. -DLFOO_TEST_STANDARDS=20;23;26
   default: ""
   when: "{= kind != 'none' and develop_branches =}"
 
@@ -227,8 +227,8 @@ ci_skip_tested_merges:
   type: bool
   help: >-
     When a merge isn't released, skip CI on the main branch if its files
-    already passed on the pull request's develop branch. Say yes only if CI on
-    develop branches tests at least what it does on the main branch (the
+    already passed on the pull request's branch. Say yes only if CI on other
+    branches tests at least what it does on the main branch (the
     default is yes when both have the same configure options), and no if the
     code depends on its exact version number, which only the main branch's CI
     would test right away

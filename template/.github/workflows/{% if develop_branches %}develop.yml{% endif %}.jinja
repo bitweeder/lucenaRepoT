@@ -2,9 +2,8 @@
 # {= project_long_name =}
 # “develop.yml”
 #
-# Validation for feature branches before they merge into `{= main_branch =}`:
-# every push to a branch whose name starts with `develop`, optionally after
-# one prefix such as a user name (`{= owner =}/develop-feature`), lints the
+# Validation for branches before they merge into `{= main_branch =}`: every push
+# to any other branch, whatever its name and Dependabot’s included, lints the
 {% if kind != 'none' %}
 {% if hadolint %}
 # workflows, the `*.sh` scripts and the Dockerfiles (lucenaWorkflows’
@@ -14,7 +13,7 @@
 {% endif %}
 # and runs the build-and-test matrix. It makes and checks the same packages
 # as `main.yml`, so a packaging problem shows before the merge, but releases
-# nothing. Other branches run no CI.
+# nothing.
 #
 # A branch that differs from `{= main_branch =}` only in documentation skips
 # lint and the matrix. `CI Result` is the one check to require. Run the
@@ -22,10 +21,9 @@
 {% else %}
 {% if hadolint %}
 # workflows, the `*.sh` scripts and the Dockerfiles (lucenaWorkflows’
-# `lint.yml`). Other branches run no CI.
+# `lint.yml`).
 {% else %}
-# workflows and the `*.sh` scripts (lucenaWorkflows’ `lint.yml`). Other
-# branches run no CI.
+# workflows and the `*.sh` scripts (lucenaWorkflows’ `lint.yml`).
 {% endif %}
 #
 # A branch that differs from `{= main_branch =}` only in documentation skips
@@ -37,11 +35,11 @@ name: Develop
 
 on:
   push:
-    branches:
-      # GitHub matches against the whole name, and `*` doesn’t match `/`, so
-      # the prefix is a single segment.
-      - "develop**"
-      - "*/develop**"
+    # The ruleset requires `CI Result` for a pull request from any branch, so
+    # list only branches that never get one, such as the main branch, which
+    # `main.yml` tests. With only a branch filter, tags don’t run this.
+    branches-ignore:
+      - "{= main_branch =}"
   workflow_dispatch:
 
 permissions:
