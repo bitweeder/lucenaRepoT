@@ -20,10 +20,11 @@
 #     Copier offers the newest tag to `copier update`. It needs the release App
 #     on this repository, with Contents read and write, and its
 #     credentials (`--secret RELEASE_APP_CLIENT_ID=<client-id>` and `--secret
-#     RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem`). The App needn’t bypass
-#     the rulesets, since it pushes only tags.
-#   - `v*` tags can’t be moved or deleted, except by administrators; anyone
-#     with write access can create one.
+#     RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem`).
+#   - Only that App and admins can create, move or delete `v*` tags. The App
+#     pushes only tags, so it doesn’t bypass `main`’s rulesets
+#     (`--app-tags-only`, which needs lucenaWorkflows v2.5.0). It’s named
+#     below by its App ID, from its settings page.
 #
 # The script is downloaded at lucenaWorkflows v2 (override with
 # LUCENA_WORKFLOWS_REF), or taken from a local checkout in
@@ -42,7 +43,7 @@ else
 fi
 
 bash "${script}" \
-	--no-app \
+	--app-id 6029695 \
+	--app-tags-only \
 	--check "Template Result" \
-	--no-tag-creation \
 	"$@"
