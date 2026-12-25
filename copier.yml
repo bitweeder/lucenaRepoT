@@ -181,11 +181,11 @@ default_bump:
   help: |-
     What merging a pull request without a version label does. With the label
     version:major, version:minor or version:patch, it raises that part of the
-    version, tags it once CI passes, and drafts a release, whatever you choose
-    here
+    version; with version:none, it never does. Every new version is tagged
+    once CI passes and gets a draft release, whatever you choose here
   choices:
     Nothing; the version changes only when a label asks for a release: none
-    Raise the patch number, without a tag or a release: patch
+    Raise the patch number, except for a docs-only change: patch
   default: none
 
 # For CI only: they don't affect a local build. Each is passed to an input of
@@ -236,11 +236,10 @@ ci_consumer_args:
 ci_skip_tested_merges:
   type: bool
   help: |-
-    When a merge isn't released, skip CI on the main branch if its files already
-    passed on the pull request's branch. Say yes only if CI on other branches
-    tests at least what it does on the main branch (the default is yes when both
-    have the same configure options), and no if the code depends on its exact
-    version number, which only the main branch's CI would test right away
+    When a merge leaves the version alone, skip CI on the main branch if its
+    files already passed on the pull request's branch. Say yes only if CI on
+    other branches tests at least what it does on the main branch (the default
+    is yes when both have the same configure options)
   default: "{= (ci_main_configure_args or '') | trim == (ci_develop_configure_args or '') | trim =}"
   when: "{= develop_branches =}"
 

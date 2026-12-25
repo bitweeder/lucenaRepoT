@@ -4,15 +4,17 @@
 #
 # Bumps the version in `{= version_file =}` when a pull request is merged into
 # `{= main_branch =}`, with lucenaWorkflows’ `bump-version.yml`. A label chooses
-# the part and asks for a release: `version:major`, `version:minor` or
-# `version:patch`. `main.yml` then tags the bump commit once its tests pass,
-# and drafts the release. `version:none` leaves the version alone.
+# the part: `version:major`, `version:minor` or `version:patch`.
 {% if default_bump == 'none' %}
-# So does having no label.
+# `version:none` leaves the version alone, and so does having no label.
 {% else %}
-# Without a label, the {= default_bump =} number goes up and nothing is released,
-# unless the pull request changes only documentation.
+# Without a label, the {= default_bump =} number goes up, unless the pull request changes
+# only documentation. `version:none` leaves the version alone.
 {% endif %}
+#
+# Every new version is released: `main.yml` tags the bump commit once its tests
+# pass, and drafts the release. A merge that leaves the version alone releases
+# nothing.
 #
 # It runs on pushes to `{= main_branch =}` and bumps only a push that merged a pull request:
 # direct pushes, and its own bump and release commits, are left alone. (It
@@ -59,6 +61,7 @@ jobs:
       bump: ${{ inputs.bump }}
       default-bump: {= default_bump =}
       tag-labeled: true
+      tag-bumps: true
     secrets:
       app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

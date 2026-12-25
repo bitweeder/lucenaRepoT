@@ -33,10 +33,10 @@ Don’t configure two build directories at the same time: both write that header
 {% if develop_branches %}
 - `develop.yml` runs lint{% if kind != 'none' %} and the matrix{% endif %} on every branch except `{= main_branch =}`.
 {% if ci_skip_tested_merges %}
-- An unreleased merge, or the version bump after it, skips them on `{= main_branch =}` when the same files already passed on its branch, so `develop.yml` has to test at least what `main.yml` does.
+- A merge that leaves the version alone skips them on `{= main_branch =}` when the same files already passed on its branch, so `develop.yml` has to test at least what `main.yml` does.
 {% endif %}
 {% endif %}
-- `version.yml` bumps the version when a pull request labeled `version:major`, `version:minor` or `version:patch` merges, and `main.yml` tags that commit and drafts a release once its tests pass. Without a label, {% if default_bump == 'none' %}nothing changes{% else %}only the {= default_bump =} number goes up{% endif %}. The labels publish, so only the maintainer adds them. `release.yml`, run by hand, sets the version and releases it the same way. They push as the release GitHub App.
+- `version.yml` bumps the version when a pull request labeled `version:major`, `version:minor` or `version:patch` merges, and `main.yml` tags that commit and drafts a release once its tests pass. Without a label, {% if default_bump == 'none' %}nothing changes{% else %}the {= default_bump =} number goes up and is released the same way{% endif %}. `version:none` leaves the version alone, so nothing is released. Only the maintainer adds these labels. `release.yml`, run by hand, sets the version and releases it the same way. They push as the release GitHub App.
 - Changes that only touch the paths in `.github/docs-only.txt` skip {% if kind != 'none' %}the matrix and {% endif %}lint{% if default_bump != 'none' %} and, without a label, don’t bump the version{% endif %}.
 - `CI Result` is the one check the branch ruleset requires.
 {% if docs %}
