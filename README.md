@@ -87,10 +87,10 @@ A label on a pull request decides what merging it does to the version:
 | Label | On merge |
 |---|---|
 | `version:major`, `version:minor`, `version:patch` | Raises that number. Once CI passes on the main branch, tags the commit `v<version>` and drafts a release with generated notes and the packages. |
-| `version:none` | Nothing. |
-| none of them | What `default_bump` says. |
+| `version:none` | Nothing: the version stays as it is, so nothing is released. |
+| none of them | What `default_bump` says: nothing, or the same as `version:patch`, except for a docs-only change. |
 
-If CI fails, there’s no tag; the next labeled pull request gets the next version. Any other `v*` tag pushed to a commit on the main branch, by `git` or by the **Release** workflow, drafts a release too. All of this needs lucenaWorkflows v2.3.0 or later, the release App, and its two secrets.
+So every version that passes CI has a tag, and another project can depend on it by that tag. If CI fails, there’s no tag; the next pull request that raises the version gets the next one. Any other `v*` tag pushed to a commit on the main branch, by `git` or by the **Release** workflow, drafts a release too. All of this needs lucenaWorkflows v2.6.0 or later, the release App, and its two secrets.
 
 ### CI options
 
@@ -125,10 +125,9 @@ ci_skip_tested_merges: true
 
 ### Skipping tested merges
 
-A pull request’s branch runs the same CI as the main branch, packages included. With `ci_skip_tested_merges`, the main branch doesn’t repeat it for a merge that isn’t released, or for the version bump after it, when the merged files are identical to what passed on the branch. Everything else still runs: a merge after the main branch had moved on, a direct push, a manual run, and every release before it’s tagged.
+A pull request’s branch runs the same CI as the main branch, packages included. With `ci_skip_tested_merges`, the main branch doesn’t repeat it for a merge that leaves the version alone, when the merged files are identical to what passed on the branch. Everything else still runs: a merge after the main branch had moved on, a direct push, a manual run, and every new version before it’s tagged, since that run builds its packages.
 
 - **`develop.yml` has to cover the main branch.** Both workflows use the same platforms, extra targets and packages, so only the configure options can differ. When they do, the answer defaults to no; say yes if the develop options test at least as much, as lucenaBAL’s do. Check again when you change them.
-- **The bump’s new version number isn’t compiled right away,** only by the next pull request or release. Answer no if the code depends on its exact version.
 
 It needs lucenaWorkflows v2.4.0 or later.
 

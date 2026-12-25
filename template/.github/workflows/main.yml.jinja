@@ -23,16 +23,16 @@
 # `lint.yml`).
 {% endif %}
 #
-# Releases: when the commit is one to release (a merged pull request’s version
-# label, or `release.yml`, asked for it), a passing run on `{= main_branch =}` tags it
+# Releases: when the commit has a new version (from `version.yml`, after a merge,
+# or from `release.yml`), a passing run on `{= main_branch =}` tags it
 # `v<version>`. The tag’s run then creates a draft release, which the
 # maintainer reviews and publishes{% if kind != 'none' %}, from that run’s packages{% endif %}. It tests
 # the commit only if no run on `{= main_branch =}` has.
 #
 {% if develop_branches and ci_skip_tested_merges %}
-# A merge that isn’t released, or the version bump after it, is skipped when
-# its files already passed on the pull request’s branch (`develop.yml`), so
-# that has to test at least what this does.
+# A merge that leaves the version alone is skipped when its files already
+# passed on the pull request’s branch (`develop.yml`), so that has to test at
+# least what this does.
 #
 {% endif %}
 {% if kind != 'none' %}

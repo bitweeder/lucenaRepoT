@@ -224,6 +224,8 @@ jobs:
         grep -qx "      default-bump: ${bump}" .github/workflows/version.yml
         grep -qx '      tag-labeled: true' .github/workflows/main.yml
         grep -qx '      tag-labeled: true' .github/workflows/version.yml
+        # Every new version is released.
+        grep -qx '      tag-bumps: true' .github/workflows/version.yml
         if [ -e .github/workflows/docs.yml ]; then
           grep -qx "      default-bump: ${bump}" .github/workflows/docs.yml
           grep -qx '      tag-labeled: true' .github/workflows/docs.yml
