@@ -32,7 +32,7 @@ find_package ({= project_name =} CONFIG REQUIRED)
 target_link_libraries (your_target PRIVATE {= project_name =}::{= project_name =})
 ```
 
-Each [release](https://github.com/{= owner =}/{= project_name =}/releases) includes {% if kind == 'header-only' %}a package that works on every platform{% else %}a package for each platform{% endif %}, with the same contents as an install; point `CMAKE_PREFIX_PATH` at the unpacked directory.
+Each [release](https://github.com/{= owner =}/{= project_name =}/releases) {% if not ci_private_tests %}made while the repository is public {% endif %}includes {% if kind == 'header-only' %}a package that works on every platform{% else %}a package for each platform{% endif %}, with the same contents as an install; point `CMAKE_PREFIX_PATH` at the unpacked directory.
 
 {% endif %}
 {% endif %}

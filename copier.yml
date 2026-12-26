@@ -167,7 +167,9 @@ platform_macros:
 
 docs:
   type: bool
-  help: "Build Doxygen docs and publish them to GitHub Pages"
+  help: |-
+    Build Doxygen docs and, if the repository is public, publish them to
+    GitHub Pages
   default: "{= kind in ['header-only', 'library'] =}"
   when: "{= kind != 'none' =}"
 
@@ -249,6 +251,15 @@ ci_check_format:
     Fail CI when a C++ file isn't formatted as .clang-format says (the
     format-dry target, on Ubuntu only, so it needs that platform)
   default: true
+  when: "{= kind != 'none' =}"
+
+ci_private_tests:
+  type: bool
+  help: |-
+    Run the CI build and tests automatically even while the repository is
+    private, where GitHub bills for them. Otherwise they run only by hand
+    until it's public, and its releases have no packages. Lint always runs
+  default: false
   when: "{= kind != 'none' =}"
 
 hadolint:
