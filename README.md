@@ -45,14 +45,14 @@ An existing CMake project then needs its own `CMakeLists.txt` changes; the rende
 2. Run `tools/settings/apply.sh --dry-run`, then again without `--dry-run` after validating the output. It reads the repository’s visibility and the owner’s plan and sets up only what GitHub offers there (marked below), saying what it skips:
    - the [`version:*` labels](#version-labels)
    - the standard rulesets: **Merge Hygiene** (signed commits, `CI Result`, a pull request with an approval; the App and admins bypass it), **No force pushes or deletions** (nobody bypasses it), and **Release Tags** on `v*`. *Private: only with GitHub Pro, Team or Enterprise.*
-   - when docs are on, Pages, with its URL `https://<owner>.github.io/<project_name>` as the website. *Private: skipped, because the site would be public; `--private-pages` publishes it anyway (paid plans only). The docs are still built in CI and uploaded as an artifact.*
+   - when docs are on, Pages, with its URL `https://<owner>.github.io/<project_name>` as the website. *Private: skipped, because the site would be public. `docs.yml` never deploys a private repository’s docs, even if it has a site; run by hand, it builds them and uploads them as an artifact.*
    - the description (the `description` answer)
    - the settings every Lucena project shares: head branches deleted once merged; no wiki or Projects; Dependabot alerts and security updates; secret scanning with push protection (*private: only in an organization with GitHub Secret Protection*); and a read-only `GITHUB_TOKEN` by default that can’t approve pull requests (see the [lucenaWorkflows README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#public-and-private-repositories) for the full table and the options that turn each off)
    - with `--secret`, the App’s secrets `RELEASE_APP_CLIENT_ID` and `RELEASE_APP_PRIVATE_KEY`
 3. Remove any classic branch protection the rulesets replace.
 4. Leave “Require actions to be pinned to a full-length commit SHA” off in **Settings → Actions → General**: the rendered workflows run the [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows) GitHub Actions at its `v2` tag (see its [README](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md)).
 
-**Changing visibility:** run `tools/settings/apply.sh --visibility public` (or `private`), which asks, makes the change, and applies what fits the new visibility: going public adds the rulesets, Pages and secret scanning a private repository went without; going private unpublishes the Pages site. Changing it in GitHub’s settings works too: then run `tools/settings/apply.sh` again. `visibility.yml` opens an issue as a reminder when the repository is made public; nothing can notice a change to private. See [Changing visibility](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#changing-visibility).
+**Changing visibility:** run `tools/settings/apply.sh --visibility public` (or `private`), which asks, makes the change, and applies what fits the new visibility: going public adds the rulesets, Pages and secret scanning a private repository went without, and CI starts running the tests by itself; going private unpublishes the Pages site. Changing it in GitHub’s settings works too: then run `tools/settings/apply.sh` again. `visibility.yml` opens an issue as a reminder when the repository is made public; nothing can notice a change to private. See [Changing visibility](https://github.com/bitweeder/lucenaWorkflows/blob/main/README.md#changing-visibility).
 
 ## Configuration
 
@@ -67,12 +67,13 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `cxx_standard` | The C++ Standard. From C++26 on, MSVC-style front ends get `/std:c++latest`, since MSVC has no later mode. |
 | `platforms` | The CI entries: macOS (Xcode), Ubuntu (GCC), Windows (MSVC), Windows (clang-cl). |
 | `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
-| `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages. |
+| `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages while the repository is public, and never while it’s private. |
 | `develop_branches` | Run CI on every branch except the main one, so any pull request from the repository gets the `CI Result` check the ruleset requires, Dependabot’s included. To push without running it, put `[skip ci]` in the commit message; to exclude more branches, change `develop.yml` in this template. |
 | `default_bump` | What merging a pull request without a version label does: nothing (`none`, the default), or raise the patch number without releasing it (`patch`, which lucenaBAL uses). See [Version labels](#version-labels). |
 | `ci_main_configure_args`, `ci_develop_configure_args`, `ci_extra_targets`, `ci_consumer_args` | Extra options for the CI build of a C++ project, usually all empty; see [CI options](#ci-options). |
 | `ci_skip_tested_merges` | When a merge isn’t released, skip CI on the main branch if its files already passed on the pull request’s branch. On by default when `ci_main_configure_args` and `ci_develop_configure_args` are the same; see [Skipping tested merges](#skipping-tested-merges). |
 | `ci_check_format` | Fail CI when a C++ file isn’t formatted as `.clang-format` says: it runs `format-dry` on the Ubuntu entry, with the clang-format version the style is written for. On by default; without the Ubuntu platform nothing checks it. Needs lucenaWorkflows v2.3.0 or later. |
+| `ci_private_tests` | Run the CI build and tests automatically even while the repository is private. Off by default; see [Private repositories](#private-repositories). |
 | `check_pins` | Add `tools/check-pins.sh`, which reports new releases of the tools a project pins, from the list in `tools/pins.conf`: versions written in a workflow or script, or ones it records for a build to read, with checksums. [docker-claude](https://github.com/bitweeder/docker-claude) uses it to keep an image’s tools current. Off by default. |
 | `dependabot_cargo` | Have Dependabot update the project’s Rust crates, weekly and in one pull request; it needs a `Cargo.toml` at the root. The template’s CI doesn’t build Rust, so test an update before merging it. Off by default. |
 | `hadolint` | Lint the project’s Dockerfiles with [hadolint](https://github.com/hadolint/hadolint), which reads its `.hadolint.yaml`. Needs lucenaWorkflows v2.1.0 or later. |
@@ -123,6 +124,15 @@ ci_consumer_args: -DLBAL_EXPECTED_API=X11
 ci_skip_tested_merges: true
 ```
 
+### Private repositories
+
+GitHub bills a private repository for its Actions minutes, so while a C++ project is private, its CI runs only the cheap jobs: lint, `CI Result`, version bumps, tags and draft releases. The build-and-test matrix runs only when someone starts `main.yml` or `develop.yml` by hand, so test locally before merging. Each run reads the visibility, so once the repository is public, the matrix runs by itself.
+
+- **Releases:** every new version is still tagged and gets a draft release, but CI hasn’t tested it, and the draft has no packages. A project that fetches this one by its tag isn’t affected. To test the version and add the packages, run `main.yml` by hand on the tag before publishing the draft.
+- **Docs:** `docs.yml` doesn’t run on a push. Run by hand, it uploads the docs as an artifact and never publishes them, since a Pages site is public even when its repository isn’t.
+
+`ci_private_tests` turns the matrix back on for a private repository; it doesn’t affect the docs. All of this needs lucenaWorkflows v2.7.0 or later.
+
 ### Skipping tested merges
 
 A pull request’s branch runs the same CI as the main branch, packages included. With `ci_skip_tested_merges`, the main branch doesn’t repeat it for a merge that leaves the version alone, when the merged files are identical to what passed on the branch. Everything else still runs: a merge after the main branch had moved on, a direct push, a manual run, and every new version before it’s tagged, since that run builds its packages.
@@ -140,7 +150,7 @@ For every kind:
   - `release.yml`: releasing a version by hand
   - `visibility.yml`: an issue saying to apply the settings again when the repository is made public
   - `develop.yml`, when chosen: the same CI on every other branch
-  - `docs.yml`, when chosen: publishes the docs, once for a merge and its version bump
+  - `docs.yml`, when chosen: publishes a public repository’s docs, once for a merge and its version bump
 - **`.github/`:** `docs-only.txt`, which lists the files whose changes skip the tests and the version bump, and `dependabot.yml`.
 - **`tools/settings/apply.sh`:** applies the repository’s GitHub settings.
 - **`tools/copier-update.sh`:** runs `copier update` with the project’s answers file.

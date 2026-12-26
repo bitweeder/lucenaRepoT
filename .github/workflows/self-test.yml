@@ -140,6 +140,7 @@ jobs:
               --data "ci_main_configure_args=${configure_args}"
               --data "ci_extra_targets=fooBarChecks"
               --data ci_check_format=false
+              --data ci_private_tests=true
             )
           fi
         fi
@@ -193,6 +194,31 @@ jobs:
           grep -qx '      check-format: true' .github/workflows/develop.yml
         elif grep -rn 'check-format' .github/workflows; then
           echo "::error::check-format was rendered"; exit 1
+        fi
+        # A private repository runs the matrix only by hand, unless asked to, and
+        # never publishes its docs.
+        if [ "${KIND}" != "none" ]; then
+          for workflow in main develop; do
+            file=".github/workflows/${workflow}.yml"
+            [ -e "${file}" ] || continue
+            if [ "${ANSWERS}" = "default" ]; then
+              grep -qx '      skip-private-tests: true' "${file}"
+            elif grep -n 'skip-private-tests' "${file}"; then
+              echo "::error::Private tests are skipped, though ci_private_tests is on"; exit 1
+            fi
+            grep -qx "    if: needs.changes.outputs.tests == 'true'" \
+              <<<"$(grep -A 2 -x '  build:' "${file}")"
+          done
+          grep -q '^      require-packages: .*outputs.tests == ' .github/workflows/main.yml
+        elif grep -rn 'skip-private-tests' .github/workflows; then
+          echo "::error::skip-private-tests was rendered without a matrix"; exit 1
+        fi
+        if [ -e .github/workflows/docs.yml ]; then
+          grep -qx "    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private" \
+            <<<"$(grep -A 1 -x '  changes:' .github/workflows/docs.yml)"
+          if grep -n 'private-pages' .github/workflows/docs.yml; then
+            echo "::error::docs.yml can publish a private repository's docs"; exit 1
+          fi
         fi
         # Skipping tested merges is the default only when other branches use
         # the same configure options as `main` (`changed` never does, or has none).

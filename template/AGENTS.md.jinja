@@ -39,8 +39,11 @@ Don’t configure two build directories at the same time: both write that header
 - `version.yml` bumps the version when a pull request labeled `version:major`, `version:minor` or `version:patch` merges, and `main.yml` tags that commit and drafts a release once its tests pass. Without a label, {% if default_bump == 'none' %}nothing changes{% else %}the {= default_bump =} number goes up and is released the same way{% endif %}. `version:none` leaves the version alone, so nothing is released. Only the maintainer adds these labels. `release.yml`, run by hand, sets the version and releases it the same way. They push as the release GitHub App.
 - Changes that only touch the paths in `.github/docs-only.txt` skip {% if kind != 'none' %}the matrix and {% endif %}lint{% if default_bump != 'none' %} and, without a label, don’t bump the version{% endif %}.
 - `CI Result` is the one check the branch ruleset requires.
+{% if kind != 'none' and not ci_private_tests %}
+- While the repository is private, the matrix runs only when someone starts `main.yml`{% if develop_branches %} or `develop.yml`{% endif %} by hand, to save billed minutes; lint still runs. So test locally: CI won’t. Releases are tagged and drafted without packages.
+{% endif %}
 {% if docs %}
-- `docs.yml` publishes the Doxygen docs to GitHub Pages; a merge that will be bumped is left to its bump commit.
+- `docs.yml` publishes the Doxygen docs to GitHub Pages; a merge that will be bumped is left to its bump commit. While the repository is private it never publishes them, since the site would be public: don’t work around that.
 {% endif %}
 - Repository settings (labels, rulesets{% if docs %}, Pages{% endif %}, secrets) come from `tools/settings/apply.sh`, which the maintainer runs by hand.
 

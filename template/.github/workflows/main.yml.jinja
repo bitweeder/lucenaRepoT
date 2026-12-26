@@ -41,6 +41,13 @@
 # commit’s run tests the same tree a minute later. `CI Result` is the one
 # check to require. Run the workflow by hand (`workflow_dispatch`) to force
 # everything.
+{% if not ci_private_tests %}
+#
+# While the repository is private, the matrix runs only by hand, to save
+# billed minutes, so test locally before merging. Lint still runs. Releases are
+# tagged and drafted untested and without packages; running this by hand on
+# the tag tests it and adds them to the draft.
+{% endif %}
 {% else %}
 # A push that changes only documentation (`.github/docs-only.txt`) skips
 # lint, and so does a merge that `version.yml` will bump: the bump commit’s
@@ -89,6 +96,9 @@ jobs:
 {% if kind == 'none' %}
       packages: false
 {% endif %}
+{% if kind != 'none' and not ci_private_tests %}
+      skip-private-tests: true
+{% endif %}
 
   lint:
     needs: changes
@@ -102,7 +112,7 @@ jobs:
 
   build:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.tests == 'true'
     uses: bitweeder/lucenaWorkflows/.github/workflows/cmake-matrix.yml@{= workflows_ref =}
     with:
       entries: "{= platforms | join(',') =}"
@@ -184,6 +194,8 @@ jobs:
       require-packages: false
 {% else %}
       run-id: ${{ needs.changes.outputs.tested-run }}
+      # None when a private repository skipped the matrix.
+      require-packages: ${{ needs.changes.outputs.tests == 'true' || needs.changes.outputs.tested-run != '' }}
 {% endif %}
 
 ...
