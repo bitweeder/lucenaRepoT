@@ -40,7 +40,7 @@ concurrency:
 jobs:
   # This repository’s own files; the rendered ones are linted below.
   lint:
-    uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@v2
+    uses: bitweeder/lucenaWorkflows/.github/workflows/lint.yml@v3
 
   # The template ships an exact copy of the script lucenaWorkflows owns. If
   # this fails, copy lucenaWorkflows’ over it.
@@ -56,7 +56,7 @@ jobs:
       run: |
         set -euo pipefail
         curl -fsSL --retry 3 -o "${RUNNER_TEMP}/check-pins.sh" \
-          https://raw.githubusercontent.com/bitweeder/lucenaWorkflows/v2/tools/check-pins.sh
+          https://raw.githubusercontent.com/bitweeder/lucenaWorkflows/v3/tools/check-pins.sh
         diff "${RUNNER_TEMP}/check-pins.sh" template/tools/*check-pins.sh*
 
   render:
@@ -244,6 +244,15 @@ jobs:
           grep -q 'uses: ' <<<"$(tests_of main)"
           diff <(tests_of main) <(tests_of develop)
         fi
+        # Without it, no pull request gets the check, so requiring one would
+        # block every merge.
+        if [ -e .github/workflows/develop.yml ]; then
+          if grep -n '^args+=(--no-checks)' tools/settings/apply.sh; then
+            echo "::error::apply.sh requires no check, though develop.yml reports it"; exit 1
+          fi
+        else
+          grep -qx 'args+=(--no-checks)' tools/settings/apply.sh
+        fi
         # The workflows must agree, or a merge is deferred but never bumped.
         bump="$([ "${ANSWERS}" = "changed" ] && echo patch || echo none)"
         grep -qx "      default-bump: ${bump}" .github/workflows/main.yml
@@ -269,7 +278,7 @@ jobs:
         "$(go env GOPATH)/bin/actionlint" -color
         git ls-files -z '*.sh' | xargs -0 -r shellcheck
 
-    - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v2
+    - uses: bitweeder/lucenaWorkflows/actions/select-toolchain@v3
       if: matrix.kind != 'none'
 
     # Pinned to the LLVM version that the shipped `.clang-format` is written
@@ -298,7 +307,8 @@ jobs:
         ctest --test-dir build -C Release --output-on-failure --no-tests=error
         (cd build && cpack -C Release)
 
-    # `v2` moves to each release, and CMake alone never refetches a tag it has.
+    # `v3` moves to each release, and CMake alone never refetches a tag it has.
+    # The old modules are v2’s last, since `v3` starts out at v3.0.0.
     - name: Check That a Moved Tag Is Noticed
       if: matrix.kind == 'header-only' && matrix.answers == 'default'
       shell: bash
@@ -307,11 +317,11 @@ jobs:
         cd "${RUNNER_TEMP}/out"
         modules=build/_deps/lucenaworkflows-src
         current="$(git -C "${modules}" rev-parse HEAD)"
-        git -C "${modules}" fetch -q --depth 1 origin tag v2.0.0
-        git -C "${modules}" tag -f v2 'v2.0.0^{}'
-        git -C "${modules}" checkout -q --detach v2
+        git -C "${modules}" fetch -q --depth 1 origin tag v2.8.0
+        git -C "${modules}" tag -f v3 'v2.8.0^{}'
+        git -C "${modules}" checkout -q --detach v3
         if [ "$(git -C "${modules}" rev-parse HEAD)" = "${current}" ]; then
-          echo "::error::The modules didn't go back to v2.0.0"; exit 1
+          echo "::error::The modules didn't go back to v2.8.0"; exit 1
         fi
         cmake -S . -B build
         if [ "$(git -C "${modules}" rev-parse HEAD)" != "${current}" ]; then
@@ -332,7 +342,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: bitweeder/lucenaWorkflows/actions/ci-result@v2
+    - uses: bitweeder/lucenaWorkflows/actions/ci-result@v3
       with:
         needs: ${{ toJSON(needs) }}
 
@@ -341,7 +351,7 @@ jobs:
     if: >-
       !cancelled() && needs.result.result == 'success'
       && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: bitweeder/lucenaWorkflows/.github/workflows/tag-merge.yml@v2
+    uses: bitweeder/lucenaWorkflows/.github/workflows/tag-merge.yml@v3
     permissions:
       contents: read
       pull-requests: read
