@@ -2,7 +2,7 @@
 
 The [Copier](https://copier.readthedocs.io/) template for Lucena projects. It writes the thin, per-repository side of [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows): caller workflows, a CMake skeleton that fetches the shared modules, a version file, and a settings script. The shared side (the reusable workflows, actions and CMake modules) stays in [lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows), so most fixes reach every project without touching it again.
 
-This repo template is Claude-generated from a fully-tested repo. It’s still being evaluated, and is very likely not ready for general use.
+This repo template is mostly Claude-generated, but has been successfully evaluated, and is used everywhere internally. It can mostly be used externally, but has a number of Lucena-isms that haven’t been abstracted out, yet, and may require forking and editing to use it effectively until that work is done.
 
 ## Using it
 
