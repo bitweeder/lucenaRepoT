@@ -22,7 +22,7 @@ permissions: {}
 
 jobs:
   release:
-    uses: bitweeder/lucenaWorkflows/.github/workflows/draft-release.yml@v2
+    uses: bitweeder/lucenaWorkflows/.github/workflows/draft-release.yml@v3
     permissions:
       contents: write
     with:

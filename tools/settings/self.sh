@@ -13,20 +13,21 @@
 # once it’s on GitHub, with `--dry-run` first. Extra options are passed on.
 #
 #   - The standard rulesets (see lucenaWorkflows’ `apply-settings.sh`), with
-#     `Template Result` as `main`’s check: signed commits and pull requests,
-#     which an admin can bypass, and no force pushes or deletions at all.
+#     `Template Result` as `main`’s check: it changes only when an admin merges
+#     a pull request whose commits are signed and whose check passed.
 #   - The `version:*` labels. Merging a pull request labeled `version:major`,
 #     `version:minor` or `version:patch` tags it once `Self Test` passes, and
 #     Copier offers the newest tag to `copier update`. It needs the release App
 #     on this repository, with Contents read and write, and its
-#     credentials (`--secret RELEASE_APP_CLIENT_ID=<client-id>` and `--secret
+#     credentials in the `release` environment (`--env-secret
+#     RELEASE_APP_CLIENT_ID=<client-id>` and `--env-secret
 #     RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem`).
 #   - Only that App and admins can create, move or delete `v*` tags. The App
 #     pushes only tags, so it doesn’t bypass `main`’s rulesets
-#     (`--app-tags-only`, which needs lucenaWorkflows v2.5.0). It’s named
+#     (`--app-tags-only`). It’s named
 #     below by its App ID, from its settings page.
 #
-# The script is downloaded at lucenaWorkflows v2 (override with
+# The script is downloaded at lucenaWorkflows v3 (override with
 # LUCENA_WORKFLOWS_REF), or taken from a local checkout in
 # LUCENA_WORKFLOWS_DIR.
 
@@ -38,7 +39,7 @@ else
 	script="$(mktemp)"
 	trap 'rm -f "${script}"' EXIT
 	gh api -H "Accept: application/vnd.github.raw+json" \
-		"repos/bitweeder/lucenaWorkflows/contents/tools/settings/apply-settings.sh?ref=${LUCENA_WORKFLOWS_REF:-v2}" \
+		"repos/bitweeder/lucenaWorkflows/contents/tools/settings/apply-settings.sh?ref=${LUCENA_WORKFLOWS_REF:-v3}" \
 		> "${script}"
 fi
 
