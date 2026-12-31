@@ -9,7 +9,7 @@
 {% if kind != 'none' %}
 ## Building
 
-CMake 3.30 or later, and a compiler with C++{= cxx_standard =} support{% if msvc_latest %} (`/std:c++latest` with MSVC){% endif %}. The first configure fetches the shared build modules ([lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows)) and GoogleTest.
+CMake 3.30 or later, and a compiler with C++{= cxx_standard =} support{% if cxx_standard > 22 %} (with MSVC, toolset 14.52 or later){% endif %}.{% if cxx_standard > 23 %} To use C++23 instead, configure with `-DCMAKE_CXX_STANDARD=23`.{% endif %} The first configure fetches the shared build modules ([lucenaWorkflows](https://github.com/bitweeder/lucenaWorkflows)) and GoogleTest.
 
 ```sh
 cmake -DCMAKE_BUILD_TYPE=Release -S . -B build

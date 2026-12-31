@@ -52,5 +52,5 @@ Don’t configure two build directories at the same time: both write that header
 - Commit only to branches you created (`lucena-bot/<topic>`), and open a pull request when the work is ready. Never commit to `main`, merge a pull request, push a tag, or add a `version:*` label: those are the maintainer’s.
 {% if kind != 'none' %}
 - Style comes from `.clang-format`{% if ci_check_format and 'linux' in platforms %}, and CI fails when a file doesn’t follow it: run `format` before you finish{% endif %}.
-- Sources are UTF-8, so MSVC-style front ends need `/utf-8`; `LUCENA_BASE_OPTIONS` has it, with the base warnings. Give each new target that builds code those options and `lucena_target_defaults`.
+- Sources are UTF-8, so MSVC-style front ends need `/utf-8`; `LUCENA_BASE_OPTIONS` has it, with the base warnings. Give each new target that builds code those options, `lucena_target_defaults` and `lucena_target_cxx_standard`.
 {% endif %}

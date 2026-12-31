@@ -24,6 +24,7 @@ target_link_libraries (
 
 target_compile_options ({= prefix =}Test PRIVATE ${LUCENA_BASE_OPTIONS})
 lucena_target_defaults ({= prefix =}Test)
+lucena_target_cxx_standard ({= prefix =}Test PRIVATE)
 
 lucena_discover_tests ({= prefix =}Test)
 {% if kind != 'app' %}

@@ -331,7 +331,3 @@ version_header:
   default: "{% if kind == 'app' %}src/{= prefix =}Version.hpp{% elif kind != 'none' %}include/{= project_name =}/{= prefix =}Version.hpp{% endif %}"
   when: false
 
-msvc_latest:
-  type: bool
-  default: "{= kind != 'none' and cxx_standard > 23 =}"
-  when: false

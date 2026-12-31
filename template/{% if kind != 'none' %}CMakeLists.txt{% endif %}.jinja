@@ -34,7 +34,7 @@ project ("{= project_name =}"
 	LANGUAGES CXX)
 
 include (LucenaProject)
-lucena_project_defaults (CXX_STANDARD {= cxx_standard =}{% if msvc_latest %} MSVC_LATEST{% endif %})
+lucena_project_defaults (CXX_STANDARD {= cxx_standard =} MSVC_LATEST)
 
 #	`lucena_target_defaults` and `LUCENA_BASE_OPTIONS`: Lucena’s warnings,
 #	hardening, LTO and the like. Give both to each target that builds code.
@@ -64,14 +64,9 @@ target_include_directories (
 		$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-{% if msvc_latest %}
-#	MSVC has no C++{= cxx_standard =} mode, so MSVC-style front ends (MSVC and
-#	clang-cl) get `/std:c++latest`, chosen in the consuming project.
-target_compile_options ({= project_name =} INTERFACE $<${LUCENA_MSVC_FRONTEND}:/std:c++latest>)
-target_compile_features ({= project_name =} INTERFACE $<$<NOT:${LUCENA_MSVC_FRONTEND}>:cxx_std_{= cxx_standard =}>)
-{% else %}
-target_compile_features ({= project_name =} INTERFACE cxx_std_{= cxx_standard =})
-{% endif %}
+#	The C++ version, for whatever uses this: C++{= cxx_standard =}, or the one
+#	chosen with `CMAKE_CXX_STANDARD`.
+lucena_target_cxx_standard ({= project_name =} INTERFACE MINIMUM {% if cxx_standard > 22 %}23 MSVC_MINIMUM 19.52{% else %}{= cxx_standard =}{% endif %})
 {% elif kind == 'library' %}
 #	Static unless BUILD_SHARED_LIBS is on. Symbols are hidden by default
 #	(`lucena_project_defaults`), so a shared build needs export macros on the
@@ -86,14 +81,9 @@ target_include_directories (
 		$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-{% if msvc_latest %}
-#	MSVC has no C++{= cxx_standard =} mode, so MSVC-style front ends (MSVC and
-#	clang-cl) get `/std:c++latest`.
-target_compile_options ({= project_name =} PUBLIC $<${LUCENA_MSVC_FRONTEND}:/std:c++latest>)
-target_compile_features ({= project_name =} PUBLIC $<$<NOT:${LUCENA_MSVC_FRONTEND}>:cxx_std_{= cxx_standard =}>)
-{% else %}
-target_compile_features ({= project_name =} PUBLIC cxx_std_{= cxx_standard =})
-{% endif %}
+#	The C++ version, for this and whatever links it: C++{= cxx_standard =}, or the one
+#	chosen with `CMAKE_CXX_STANDARD`.
+lucena_target_cxx_standard ({= project_name =} PUBLIC MINIMUM {% if cxx_standard > 22 %}23 MSVC_MINIMUM 19.52{% else %}{= cxx_standard =}{% endif %})
 
 #	`NO_LTO`: the package may be linked with another compiler, which couldn’t
 #	read a static library’s LTO objects.
@@ -104,17 +94,13 @@ lucena_target_defaults ({= project_name =} NO_LTO)
 add_library ({= project_name =}Core STATIC src/{= prefix =}Core.cpp)
 target_include_directories ({= project_name =}Core PUBLIC ${PROJECT_SOURCE_DIR}/src)
 
-{% if msvc_latest %}
-#	MSVC has no C++{= cxx_standard =} mode, so MSVC-style front ends (MSVC and
-#	clang-cl) get `/std:c++latest`.
-target_compile_options ({= project_name =}Core PUBLIC $<${LUCENA_MSVC_FRONTEND}:/std:c++latest>)
-target_compile_features ({= project_name =}Core PUBLIC $<$<NOT:${LUCENA_MSVC_FRONTEND}>:cxx_std_{= cxx_standard =}>)
-{% else %}
-target_compile_features ({= project_name =}Core PUBLIC cxx_std_{= cxx_standard =})
-{% endif %}
+#	The C++ version, for this and whatever links it: C++{= cxx_standard =}, or the one
+#	chosen with `CMAKE_CXX_STANDARD`.
+lucena_target_cxx_standard ({= project_name =}Core PUBLIC MINIMUM {% if cxx_standard > 22 %}23 MSVC_MINIMUM 19.52{% else %}{= cxx_standard =}{% endif %})
 
 add_executable ({= project_name =} src/main.cpp)
 target_link_libraries ({= project_name =} PRIVATE {= project_name =}Core)
+lucena_target_cxx_standard ({= project_name =} PRIVATE)
 
 foreach ({= macro_prefix =}_target IN ITEMS {= project_name =}Core {= project_name =})
 	target_compile_options (${{= macro_prefix =}_target} PRIVATE ${LUCENA_BASE_OPTIONS})
