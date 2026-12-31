@@ -13,7 +13,7 @@
       "generator": "Xcode",
       "binaryDir": "${sourceDir}/build/xcode",
       "cacheVariables": {
-        "CMAKE_OSX_DEPLOYMENT_TARGET": "27.2"
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "27.0"
       },
       "condition": {
         "type": "equals",

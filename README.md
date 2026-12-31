@@ -64,7 +64,7 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `project_long_name` | The project’s full name, on the first line of every rendered file’s header comment, e.g. “Lucena Build Abstraction Library” for lucenaBAL. Defaults to `project_name`, which is right for most projects. Everything else (targets, paths, URLs, the README’s title) uses `project_name`. |
 | `prefix`, `macro_prefix` | A short lowercase prefix for file names (`lfooVersion.hpp`) and its uppercase form for macros and CMake options (`LFOO_BUILD_DOCS`). |
 | <a id="kind"></a>`kind` | `header-only`, `library` (compiled), `app`, or `none`: no C++, only versioning (a plain `VERSION` file), releases and rulesets. |
-| `cxx_standard` | The C++ Standard. From C++26 on, MSVC-style front ends get `/std:c++latest`, since MSVC has no later mode. |
+| `cxx_standard` | The C++ Standard to build with by default; `-DCMAKE_CXX_STANDARD=<n>` chooses another. From C++26 on, MSVC-style front ends get `/std:c++latest`, since they have no flag for it. From C++23 on, the project needs at least C++23 and MSVC 14.52. |
 | `platforms` | The CI entries: macOS (Xcode), Ubuntu (GCC), Windows (MSVC), Windows (clang-cl). |
 | `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
 | `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages while the repository is public, and never while it’s private. |
