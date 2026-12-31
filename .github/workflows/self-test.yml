@@ -15,9 +15,10 @@
 # configures, builds, tests, packs and checks the formatting of the result
 # against lucenaWorkflows (the version the template names), checking that
 # configuring leaves the rendered tree as committed. `Template Result` is the
-# check to require. On `main`, a passing run then releases a merge labeled
-# `version:major`, `version:minor` or `version:patch`: it tags it, and
-# `release.yml` drafts the release.
+# check to require. On `main`, a passing run then releases the merged
+# pull request: it tags it, and `release.yml` drafts the release. That’s a patch
+# unless a label says otherwise: `version:major`, `version:minor`, or
+# `version:none` for no release.
 
 name: Self Test
 
@@ -109,7 +110,7 @@ jobs:
             --data check_pins=true
             --data dependabot_cargo=true
             --data release_app_id=
-            --data default_bump=patch
+            --data default_bump=none
           )
           case "${KIND}" in
             header-only | library)
@@ -254,7 +255,7 @@ jobs:
           grep -qx 'args+=(--no-checks)' tools/settings/apply.sh
         fi
         # The workflows must agree, or a merge is deferred but never bumped.
-        bump="$([ "${ANSWERS}" = "changed" ] && echo patch || echo none)"
+        bump="$([ "${ANSWERS}" = "changed" ] && echo none || echo patch)"
         grep -qx "      default-bump: ${bump}" .github/workflows/main.yml
         grep -qx "      default-bump: ${bump}" .github/workflows/version.yml
         grep -qx '      tag-labeled: true' .github/workflows/main.yml
@@ -357,6 +358,7 @@ jobs:
       pull-requests: read
     with:
       version-from: tags
+      default-bump: patch
     secrets:
       app-client-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
