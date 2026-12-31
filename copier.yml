@@ -186,9 +186,9 @@ default_bump:
     version; with version:none, it never does. Every new version is tagged
     once CI passes and gets a draft release, whatever you choose here
   choices:
-    Nothing; the version changes only when a label asks for a release: none
     Raise the patch number, except for a docs-only change: patch
-  default: none
+    Nothing; the version changes only when a label asks for a release: none
+  default: patch
 
 # For CI only: they don't affect a local build. Each is passed to an input of
 # lucenaWorkflows' `cmake-matrix.yml`; see "CI options" in README.md.

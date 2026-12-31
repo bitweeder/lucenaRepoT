@@ -15,10 +15,10 @@
 #   - The standard rulesets (see lucenaWorkflows’ `apply-settings.sh`), with
 #     `Template Result` as `main`’s check: it changes only when an admin merges
 #     a pull request whose commits are signed and whose check passed.
-#   - The `version:*` labels. Merging a pull request labeled `version:major`,
-#     `version:minor` or `version:patch` tags it once `Self Test` passes, and
-#     Copier offers the newest tag to `copier update`. It needs the release App
-#     on this repository, with Contents read and write, and its
+#   - The `version:*` labels. Merging a pull request tags it once `Self Test`
+#     passes, as a patch unless its label says otherwise (`version:none` for no
+#     tag), and Copier offers the newest tag to `copier update`. It needs the
+#     release App on this repository, with Contents read and write, and its
 #     credentials in the `release` environment (`--env-secret
 #     RELEASE_APP_CLIENT_ID=<client-id>` and `--env-secret
 #     RELEASE_APP_PRIVATE_KEY=@<app>.private-key.pem`).

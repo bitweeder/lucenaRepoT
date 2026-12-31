@@ -69,7 +69,7 @@ When run, Copier will request metadata from the user about the repo, which is th
 | `platform_macros` | Libraries: define `<MACRO_PREFIX>_TARGET_OS_*` and `_PACKAGING_API`, applied by the consumer’s configuration methodology, as [lucenaBAL](https://github.com/bitweeder/lucenaBAL) does. |
 | `docs` | [Doxygen](https://www.doxygen.nl/) docs, published to GitHub Pages while the repository is public, and never while it’s private. |
 | `develop_branches` | Run CI on every branch except the main one, so any pull request from the repository gets the `CI Result` check the ruleset requires, Dependabot’s included. To push without running it, put `[skip ci]` in the commit message, but a pull request can’t merge until its last commit has run it. A pull request from a fork never gets the check: push its branch to the repository and open one from there. When this is off, no check is required (`--no-checks`), so pull requests merge untested; to exclude more branches, change `develop.yml` in this template. |
-| `default_bump` | What merging a pull request without a version label does: nothing (`none`, the default), or raise the patch number without releasing it (`patch`, which lucenaBAL uses). See [Version labels](#version-labels). |
+| `default_bump` | What merging a pull request without a version label does: raise the patch number and release it, except for a docs-only change (`patch`, the default), or nothing (`none`). See [Version labels](#version-labels). |
 | `ci_main_configure_args`, `ci_develop_configure_args`, `ci_extra_targets`, `ci_consumer_args` | Extra options for the CI build of a C++ project, usually all empty; see [CI options](#ci-options). |
 | `ci_skip_tested_merges` | When a merge isn’t released, skip CI on the main branch if its files already passed on the pull request’s branch. On by default when `ci_main_configure_args` and `ci_develop_configure_args` are the same; see [Skipping tested merges](#skipping-tested-merges). |
 | `ci_check_format` | Fail CI when a C++ file isn’t formatted as `.clang-format` says: it runs `format-dry` on the Ubuntu entry, with the clang-format version the style is written for. On by default; without the Ubuntu platform nothing checks it. Needs lucenaWorkflows v2.3.0 or later. |
@@ -89,7 +89,7 @@ A label on a pull request decides what merging it does to the version:
 |---|---|
 | `version:major`, `version:minor`, `version:patch` | Raises that number. Once CI passes on the main branch, tags the commit `v<version>` and drafts a release with generated notes and the packages. |
 | `version:none` | Nothing: the version stays as it is, so nothing is released. |
-| none of them | What `default_bump` says: nothing, or the same as `version:patch`, except for a docs-only change. |
+| none of them | What `default_bump` says: by default, the same as `version:patch`, except that a docs-only change does nothing; with `none`, nothing. |
 
 So every version that passes CI has a tag, and another project can depend on it by that tag. If CI fails, there’s no tag; the next pull request that raises the version gets the next one. Any other `v*` tag pushed to a commit on the main branch, by `git` or by the **Release** workflow, drafts a release too. All of this needs lucenaWorkflows v2.6.0 or later, the release App, and its two secrets in the `release` environment.
 
@@ -171,7 +171,7 @@ Each rendered project passes its own tests, `format-dry`, and the check that con
 
 Variables use `{= … =}` instead of Jinja’s `{{ … }}`, so GitHub’s `${{ … }}` expressions pass through; comments use `{## … ##}`, and blocks keep `{% … %}`. A file or directory whose name renders empty isn’t written, which is how kinds choose their files. `Self Test` (`.github/workflows/self-test.yml`) renders every kind with Copier, with the default answers and with others, lints the workflows and scripts (this repository’s own too), and builds, tests, packs and runs `format-dry` on the C++ kinds against lucenaWorkflows; `Template Result` is the check to require.
 
-To release, label a pull request `version:major`, `version:minor` or `version:patch`: once it’s merged and `Self Test` passes, the commit is tagged and a release drafted. Without a label nothing is released. Tagging `main` by hand (`git tag -a vX.Y.Z`) drafts one too. Either way, `copier update` offers projects the newest tag right away, published or not.
+Merging a pull request releases it: once `Self Test` passes, the commit is tagged and a release drafted. It’s a patch release unless the pull request is labeled `version:minor` or `version:major`; `version:none` releases nothing. Unlike in a project, a docs-only change is released too, so give it `version:none` if it shouldn’t be. Tagging `main` by hand (`git tag -a vX.Y.Z`) drafts one too. Either way, `copier update` offers projects the newest tag right away, published or not.
 
 ## License
 
